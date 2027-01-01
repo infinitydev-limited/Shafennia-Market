@@ -24,40 +24,175 @@ canvas{width:100%;height:220px;display:block}
 #lock{text-align:center;padding:48px 16px}
 #countdown{font-size:36px;color:var(--gold);margin-top:12px;font-variant-numeric:tabular-nums}
 [hidden]{display:none!important}
+body{padding-bottom:76px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line)}
+nav button{flex:1;background:none;border:0;color:var(--muted);padding:16px 2px;font-size:13px}
+nav button.active{color:var(--gold)}
+.tape{overflow:hidden;white-space:nowrap;border-block:1px solid var(--line);padding:6px 0;margin-bottom:12px;font-size:12px}
+.tape div{display:inline-block;animation:run 20s linear infinite}
+.tape span{margin-right:24px}
+@keyframes run{from{transform:translateX(100vw)}to{transform:translateX(-100%)}}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+td,th{padding:7px 2px;text-align:right}td:first-child,th:first-child{text-align:left}
+th{color:var(--muted);font-weight:400;font-size:11px}
+input,select,.btn{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:16px;margin-top:8px}
+.tabs{flex-wrap:wrap}
+canvas{height:300px;touch-action:pan-y}
+/* kerapian */
+body{padding:16px 14px 92px;line-height:1.4}
+h1{font-size:18px}
+.sub{margin:2px 0 12px}
+.card{padding:16px;margin-bottom:14px;border-radius:14px}
+.card>b{display:block;font-size:15px}
+.tape{margin:0 -14px 14px;padding:8px 0}
+.grid{gap:10px;margin-top:12px}
+.grid>div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.grid b{display:block;font-size:14px;margin-top:2px}
+.grid b span{display:block;font-size:12px}
+#index h2{font-size:28px;margin-top:2px}
+#big{margin-top:4px}
+.tabs{gap:8px;margin:12px 0 0}
+.tabs button{padding:7px 11px;font-size:12px}
+#ohlc{margin:12px 0 8px;font-size:11px;min-height:31px}
+input,select,.btn{display:block;padding:11px 12px;margin-top:10px;border-radius:10px}
+input:first-child,select:first-child{margin-top:0}
+.card>b+small+input,.card>b+input{margin-top:12px}
+#coin{margin-bottom:12px}
+table{margin-top:10px}
+td,th{padding:10px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td small{font-size:11px}
+#result{margin-top:14px;text-align:center;color:var(--gold)}
+#alerts p{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:13px}
+#alerts button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:5px 10px}
+nav{padding-bottom:env(safe-area-inset-bottom)}
+#tabs,#opts{display:grid;gap:6px}
+#tabs{grid-template-columns:repeat(6,1fr)}
+#opts{grid-template-columns:repeat(5,1fr)}
+#tabs button,#opts button{padding:8px 0;font-size:11px;white-space:nowrap}
+.tape div{animation-delay:-8s}
+#admin label{display:block;margin-top:12px;font-size:13px;color:var(--muted)}
+#admin input[type=range]{padding:0;accent-color:var(--gold)}
+#admin h3{font-size:14px;color:var(--gold)}
+#admin .grid .btn{margin:0}
+.btn.gold{background:var(--gold);color:#111;border-color:var(--gold);font-weight:700}
 </style>
 </head>
 <body>
 <h1>Shafennia Market Exchange</h1>
-<p class="sub">Acuan: Shafen (SHF) · <span id="clock"></span> · Data contoh</p>
-
+<p class="sub">Acuan: Shafen (SHF) · <span id="clock"></span> · <span id="status">Menghubungkan…</span></p>
 <div id="lock" class="card" hidden>
-  <b>Pantauan sedang ditutup</b>
-  <small>Dibuka kembali dalam</small>
-  <div id="countdown"></div>
-  <small id="openAt"></small>
+  <b>Pantauan sedang ditutup</b><small>Dibuka kembali dalam</small>
+  <div id="countdown"></div><small id="openAt"></small>
+</div>
+<div id="admin" hidden>
+  <form class="card" id="loginForm">
+    <h3>Login admin</h3>
+    <input id="email" type="email" placeholder="Email" autocomplete="username">
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password">
+    <button class="btn gold">Masuk</button>
+  </form>
+  <div id="panel" hidden>
+    <div class="card"><h3>Atur pergerakan</h3>
+      <select id="aCoin"></select>
+      <label>Tren<select id="aTrend"><option value="1">Naik</option><option value="0">Stabil</option><option value="-1">Turun</option></select></label>
+      <label>Kekuatan: <b id="vStr"></b><input id="aStr" type="range" min="0" max="10"></label>
+      <label>Volatilitas (seberapa liar): <b id="vVol"></b><input id="aVol" type="range" min="0" max="10"></label>
+      <button class="btn gold" id="aSave">Simpan</button>
+    </div>
+    <div class="card"><h3>Tombol kejadian</h3><small>Untuk mata uang yang dipilih di atas</small>
+      <div class="grid">
+        <button class="btn" data-event="10">🚀 Ledakan +10%</button>
+        <button class="btn" data-event="3">📈 Kabar baik +3%</button>
+        <button class="btn" data-event="-3">📉 Kabar buruk -3%</button>
+        <button class="btn" data-event="-15">💥 Krisis -15%</button>
+      </div>
+    </div>
+    <div class="card"><h3>Tambah mata uang</h3>
+      <input id="nCode" placeholder="Kode, contoh: ABC" maxlength="5">
+      <input id="nName" placeholder="Nama mata uang" maxlength="40">
+      <input id="nBase" inputmode="decimal" placeholder="Harga awal (SHF), contoh: 1.000,00">
+      <button class="btn gold" id="aAdd">Tambah</button>
+      <button class="btn down" id="aDel">Hapus mata uang yang dipilih</button>
+    </div>
+    <div class="card"><h3>Tutup pantauan</h3><small id="lockInfo"></small>
+      <input id="aHours" inputmode="decimal" placeholder="Berapa jam? (maks. 24)">
+      <button class="btn gold" id="aLock">Tutup</button>
+      <button class="btn" id="aUnlock">Buka sekarang</button>
+    </div>
+    <button class="btn" id="aLogout">Keluar akun</button>
+  </div>
+  <button class="btn" id="aClose">Kembali ke pantauan</button>
 </div>
 
-<main id="market">
-  <div class="card">
-    <small id="pair"></small>
-    <div id="big"></div>
-    <div id="change"></div>
-    <div class="tabs" id="tabs"></div>
-    <canvas id="chart"></canvas>
-  </div>
-  <div id="list"></div>
-</main>
+<main id="market" hidden>
+  <div class="tape"><div id="tape"></div></div>
 
+  <section data-page="Pasar">
+    <div class="card"><small>Indeks Shafennia (SHFX)</small><div id="index"></div><div class="grid" id="movers"></div></div>
+    <div class="card">
+      <input id="search" placeholder="Cari mata uang">
+      <select id="sort"><option value="code">Urut: kode</option><option value="price">Urut: harga</option><option value="change">Urut: perubahan 24 jam</option></select>
+      <table id="table"></table>
+    </div>
+  </section>
+
+  <section data-page="Grafik">
+    <div class="card">
+      <select id="coin"></select>
+      <small id="pair"></small><div id="big"></div><div id="change"></div>
+      <div class="tabs" id="tabs"></div>
+      <div class="tabs" id="opts"></div>
+      <small id="ohlc"></small>
+      <canvas id="chart"></canvas>
+      <div class="grid" id="stats"></div>
+      <button class="btn" id="fav"></button>
+      <button class="btn" id="share">Salin harga</button>
+    </div>
+  </section>
+
+  <section data-page="Transaksi">
+    <div class="card"><b>Buku order</b><small>Simulasi</small><table id="book"></table></div>
+    <div class="card"><b>Transaksi terakhir</b><small>Simulasi</small><table id="trades"></table></div>
+  </section>
+
+  <section data-page="Alat">
+    <div class="card"><b>Konversi mata uang</b>
+      <input id="amount" type="text" inputmode="decimal" value="100">
+      <select id="from"></select><select id="to"></select>
+      <h3 id="result"></h3>
+    </div>
+    <div class="card"><b>Alarm harga</b><small>Berlaku untuk mata uang di Grafik, selama web terbuka</small>
+      <input id="target" type="text" inputmode="decimal" placeholder="Harga target (SHF)">
+      <button class="btn" id="addAlert">Pasang alarm</button>
+      <div id="alerts"></div>
+    </div>
+  </section>
+
+</main>
+<nav id="nav"></nav>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
-// ===== PENGATURAN (nanti diambil dari Firebase) =====
-// tren: 1 naik, -1 turun, 0 stabil | kekuatan: 0-10 | volatilitas: 0-10
-const CURRENCIES = [
-  {code:"ADH", name:"Dinar Adhar", base:2.50, trend:1,  strength:3, volatility:4},
-  {code:"VCG", name:"Gulden VSC",  base:1.80, trend:-1, strength:2, volatility:5}
-];
-const START = Date.parse("2027-01-01T00:00:00+07:00");
-// Contoh kunci: Date.parse("2027-01-02T12:00:00+07:00"). 0 = terbuka.
-const LOCK_UNTIL = 0;
+// ===== FIREBASE =====
+const firebaseConfig = {
+  apiKey: "AIzaSyDaRncyztFhVzWT8TuGnN7B7NKkNqYawmA",
+  authDomain: "shafennia-market.firebaseapp.com",
+  databaseURL: "https://shafennia-market-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "shafennia-market",
+  storageBucket: "shafennia-market.firebasestorage.app",
+  messagingSenderId: "387171488515",
+  appId: "1:387171488515:web:f95e7bd540d15fd7084f36"
+};
+// Data awal, ditulis ke database saat admin pertama kali login
+const DEFAULTS = {
+  ADH: {name:"Dinar Adhar", base:2500, segments:[{t:0, level:0, jump:0, trend:1, strength:3, volatility:4}]},
+  VCG: {name:"Gulden VSC", base:1800, segments:[{t:0, level:0, jump:0, trend:-1, strength:2, volatility:5}]}
+};
+let CURRENCIES = [], lockUntil = 0, offset = 0, loaded = false, isEmpty = false;
+const clock = () => Date.now() + offset; // jam server, agar semua HP sama
 
 // ===== HARGA: rumus sama di semua HP, jadi angkanya sama =====
 function rand(i, seed){
@@ -69,82 +204,298 @@ function noise(x, seed){
   const i = Math.floor(x), f = x - i, s = f * f * (3 - 2 * f);
   return rand(i, seed) * (1 - s) + rand(i + 1, seed) * s;
 }
+// Posisi harga akibat tren dan kejadian, pada satu segmen pengaturan
+function drift(g, t){
+  const dt = g.t ? Math.max(0, t - g.t) : 0;
+  return g.level + g.jump * Math.min(1, dt / 60000) + g.trend * g.strength * 0.03 * Math.tanh(dt / 86400000);
+}
+const segmentAt = (c, t) => [...c.segments].reverse().find(g => g.t <= t) || c.segments[0];
 function price(c, t){
   const seed = [...c.code].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7);
-  const hours = Math.max(0, (t - START) / 3600000);
-  const drift = c.trend * c.strength * 0.03 * Math.tanh(hours / 72);
+  const g = segmentAt(c, t);
   const wave = noise(t / 3600000, seed) * 0.6 + noise(t / 300000, seed + 1) * 0.3 + noise(t / 10000, seed + 2) * 0.1;
-  return c.base * Math.exp(drift + wave * c.volatility * 0.008);
+  return c.base * Math.exp(drift(g, t) + wave * g.volatility * 0.008);
 }
 
 // ===== TAMPILAN =====
-const RANGES = {"5 Mnt":300000, "1 Jam":3600000, "24 Jam":86400000};
-let selected = 0, range = "1 Jam";
 const $ = id => document.getElementById(id);
-const fmt = n => n.toFixed(4);
+const fmt = n => n.toLocaleString("id-ID", {minimumFractionDigits:2, maximumFractionDigits:2});
+const parse = t => parseFloat(t.replace(/\./g, "").replace(",", ".")); // "1.000,50" -> 1000.5
 const pct = (a, b) => (a - b) / b * 100;
-const label = p => (p >= 0 ? "▲ +" : "▼ ") + p.toFixed(2) + "%";
+const cls = p => p >= 0 ? "up" : "down";
+const label = p => (p >= 0 ? "▲ +" : "▼ ") + fmt(p) + "%";
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
-Object.keys(RANGES).forEach(k => {
+const TF = {"1m":60000, "5m":300000, "15m":900000, "1j":3600000, "4j":14400000, "1h":86400000};
+const NAMES = {"1m":"1 mnt", "5m":"5 mnt", "15m":"15 mnt", "1j":"1 jam", "4j":"4 jam", "1h":"1 hari"};
+const N = 40;
+let selected = 0, tf = "1m", type = "Lilin", page = "Pasar", hover = null, candles = [];
+const show = {MA7:true, MA25:false, Volume:true};
+let favs = load("favs", []), alerts = load("alerts2", []);
+
+function button(parent, text, fn){
   const b = document.createElement("button");
-  b.textContent = k;
-  b.onclick = () => { range = k; render(); };
-  $("tabs").appendChild(b);
-});
+  b.textContent = text; b.onclick = () => { fn(); render(); };
+  $(parent).appendChild(b); return b;
+}
+["Pasar","Grafik","Transaksi","Alat"].forEach(p => button("nav", p, () => { page = p; scrollTo(0,0); }));
+Object.keys(TF).forEach(k => button("tabs", NAMES[k], () => { tf = k; hover = null; }));
+["Lilin","Garis"].forEach(t => button("opts", t, () => type = t));
+Object.keys(show).forEach(k => button("opts", k, () => show[k] = !show[k]));
 
-const rows = CURRENCIES.map((c, i) => {
-  const b = document.createElement("button");
-  b.onclick = () => { selected = i; render(); };
-  $("list").appendChild(b);
-  return b;
-});
+const esc = t => String(t).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+const opt = (v, t) => `<option value="${v}">${t}</option>`;
+function rebuild(){
+  const from = $("from").value, to = $("to").value, edit = $("aCoin").value;
+  selected = Math.min(selected, CURRENCIES.length - 1);
+  $("coin").innerHTML = CURRENCIES.map((c,i) => opt(i, c.code + " / SHF")).join("");
+  const all = [opt("SHF","SHF")].concat(CURRENCIES.map(c => opt(c.code, c.code))).join("");
+  $("from").innerHTML = all; $("to").innerHTML = all;
+  const has = code => code === "SHF" || CURRENCIES.some(c => c.code === code);
+  $("from").value = from && has(from) ? from : CURRENCIES[0].code;
+  $("to").value = to && has(to) ? to : "SHF";
+  $("aCoin").innerHTML = CURRENCIES.map(c => opt(c.code, c.code + " - " + esc(c.name))).join("");
+  $("aCoin").value = CURRENCIES.some(c => c.code === edit) ? edit : CURRENCIES[0].code;
+  $("tape").innerHTML = "";
+  fillForm();
+}
+$("coin").onchange = e => { selected = +e.target.value; hover = null; render(); };
+["search","sort","amount","from","to"].forEach(id => $(id).oninput = () => render());
+$("table").onclick = e => {
+  const tr = e.target.closest("tr[data-i]");
+  if (tr) { selected = +tr.dataset.i; page = "Grafik"; scrollTo(0,0); render(); }
+};
+$("fav").onclick = () => {
+  const code = CURRENCIES[selected].code;
+  favs = favs.includes(code) ? favs.filter(x => x !== code) : [...favs, code];
+  save("favs", favs); render();
+};
+$("share").onclick = () => {
+  const c = CURRENCIES[selected], text = `1 ${c.code} = ${fmt(price(c, clock()))} SHF (Shafennia Market Exchange)`;
+  navigator.clipboard?.writeText(text).then(() => $("share").textContent = "Tersalin ✓").catch(() => prompt("Salin:", text));
+  setTimeout(() => $("share").textContent = "Salin harga", 1500);
+};
+$("addAlert").onclick = () => {
+  const v = parse($("target").value);
+  if (!(v > 0)) return;
+  const c = CURRENCIES[selected];
+  alerts.push({code:c.code, value:v, above: v >= price(c, clock())});
+  save("alerts2", alerts); $("target").value = ""; render();
+};
+$("alerts").onclick = e => {
+  if (e.target.dataset.del === undefined) return;
+  alerts.splice(+e.target.dataset.del, 1); save("alerts2", alerts); render();
+};
 
-function draw(c, now){
-  const cv = $("chart"), ratio = window.devicePixelRatio || 1;
-  const w = cv.clientWidth, h = cv.clientHeight;
-  cv.width = w * ratio; cv.height = h * ratio;
-  const g = cv.getContext("2d");
-  g.scale(ratio, ratio);
-  const data = Array.from({length:121}, (_, i) => price(c, now - RANGES[range] * (1 - i / 120)));
-  const min = Math.min(...data), max = Math.max(...data), span = max - min || 1;
-  g.strokeStyle = data[120] >= data[0] ? "#16c784" : "#ea3943";
-  g.lineWidth = 2;
-  g.beginPath();
-  data.forEach((v, i) => g.lineTo(i / 120 * w, 16 + (max - v) / span * (h - 32)));
-  g.stroke();
-  g.fillStyle = "#7f8da3";
-  g.font = "11px system-ui";
-  g.fillText(fmt(max), 0, 10);
-  g.fillText(fmt(min), 0, h - 2);
+function makeCandles(c, now){
+  const step = TF[tf], last = Math.floor(now / step) * step;
+  return Array.from({length: N + 24}, (_, k) => {
+    const t = last - (N + 23 - k) * step, end = Math.min(t + step, now);
+    const p = Array.from({length:13}, (_, i) => price(c, t + (end - t) * i / 12));
+    return {t, o:p[0], c:p[12], h:Math.max(...p), l:Math.min(...p), v:Math.round(600 + Math.abs(rand(Math.floor(t / step), c.code.charCodeAt(0))) * 4000)};
+  });
 }
 
+function draw(){
+  const cv = $("chart"), r = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = w * r; cv.height = h * r;
+  const g = cv.getContext("2d"); g.scale(r, r);
+  const data = candles.slice(-N), plot = w - 52, ph = show.Volume ? h - 60 : h - 10, bw = plot / N;
+  const min = Math.min(...data.map(d => d.l)), max = Math.max(...data.map(d => d.h)), span = max - min || 1;
+  const y = v => 8 + (max - v) / span * (ph - 16), x = i => i * bw + bw / 2;
+  g.font = "10px system-ui";
+  for (let i = 0; i <= 4; i++) {
+    const v = max - span * i / 4;
+    g.fillStyle = "#222c3d"; g.fillRect(0, y(v), plot, 1);
+    g.fillStyle = "#7f8da3"; g.fillText(fmt(v), plot + 4, y(v) + 3);
+  }
+  const line = (vals, color) => {
+    g.strokeStyle = color; g.lineWidth = 1.5; g.beginPath();
+    vals.forEach((v, i) => g.lineTo(x(i), y(v))); g.stroke();
+  };
+  const vmax = Math.max(...data.map(d => d.v));
+  data.forEach((d, i) => {
+    const color = d.c >= d.o ? "#16c784" : "#ea3943";
+    g.fillStyle = color;
+    if (type === "Lilin") {
+      g.fillRect(x(i) - .5, y(d.h), 1, y(d.l) - y(d.h));
+      g.fillRect(x(i) - bw * .35, y(Math.max(d.o, d.c)), bw * .7, Math.max(1, Math.abs(y(d.o) - y(d.c))));
+    }
+    if (show.Volume) { const vh = d.v / vmax * 48; g.globalAlpha = .45; g.fillRect(x(i) - bw * .35, h - vh, bw * .7, vh); g.globalAlpha = 1; }
+  });
+  if (type === "Garis") line(data.map(d => d.c), "#3b82f6");
+  g.save(); g.beginPath(); g.rect(0, 0, plot, ph); g.clip();
+  [[7,"MA7","#f0b90b"],[25,"MA25","#b76eff"]].forEach(([n, key, color]) => {
+    if (show[key]) line(data.map((_, i) => candles.slice(25 + i - n, 25 + i).reduce((a, d) => a + d.c, 0) / n), color);
+  });
+  g.restore();
+  const d = data[hover ?? N - 1];
+  if (hover !== null) { g.fillStyle = "#7f8da3"; g.fillRect(x(hover), 0, 1, h); }
+  $("ohlc").textContent = `${new Date(d.t).toLocaleString("id-ID", {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"})} · B ${fmt(d.o)} · T ${fmt(d.h)} · R ${fmt(d.l)} · P ${fmt(d.c)}`;
+}
+$("chart").onpointerdown = $("chart").onpointermove = e => {
+  const box = e.target.getBoundingClientRect();
+  hover = Math.max(0, Math.min(N - 1, Math.floor((e.clientX - box.left) / (box.width - 52) * N)));
+  draw();
+};
+$("chart").ondblclick = () => { hover = null; draw(); };
+
+const box = (name, val) => `<div><small>${name}</small><b>${val}</b></div>`;
+
 function render(){
-  const now = Date.now();
-  const locked = now < LOCK_UNTIL;
-  $("lock").hidden = !locked;
-  $("market").hidden = locked;
+  const now = clock(), until = Math.min(lockUntil, now + 86400000), locked = now < until;
+  $("admin").hidden = !adminOpen;
+  $("lockInfo").textContent = locked ? "Tertutup sampai " + new Date(until).toLocaleString("id-ID") : "Saat ini terbuka";
+  $("lock").hidden = !locked || adminOpen || !loaded;
+  $("market").hidden = $("nav").hidden = locked || adminOpen || !loaded;
   $("clock").textContent = new Date(now).toLocaleTimeString("id-ID");
+  if (!loaded) return;
   if (locked) {
-    const s = Math.ceil((LOCK_UNTIL - now) / 1000);
-    $("countdown").textContent = [s / 3600, s % 3600 / 60, s % 60]
-      .map(n => String(Math.floor(n)).padStart(2, "0")).join(":");
-    $("openAt").textContent = "Buka: " + new Date(LOCK_UNTIL).toLocaleString("id-ID");
+    const s = Math.ceil((until - now) / 1000);
+    $("countdown").textContent = [s / 3600, s % 3600 / 60, s % 60].map(n => String(Math.floor(n)).padStart(2, "0")).join(":");
+    $("openAt").textContent = "Buka: " + new Date(until).toLocaleString("id-ID");
     return;
   }
-  const c = CURRENCIES[selected], p = price(c, now);
-  const change = pct(p, price(c, now - RANGES[range]));
-  $("pair").textContent = c.name + " · 1 " + c.code + " dalam SHF";
-  $("big").textContent = fmt(p);
-  $("change").textContent = label(change) + " (" + range + ")";
-  $("change").className = change >= 0 ? "up" : "down";
-  [...$("tabs").children].forEach(b => b.className = b.textContent === range ? "active" : "");
-  CURRENCIES.forEach((cur, i) => {
-    const v = price(cur, now), d = pct(v, price(cur, now - 86400000));
-    rows[i].className = "card row" + (i === selected ? " active" : "");
-    rows[i].innerHTML = `<span><b>${cur.code}</b><small>${cur.name}</small></span>
-      <span class="num">${fmt(v)}<small class="${d >= 0 ? "up" : "down"}">${label(d)} 24j</small></span>`;
+  document.querySelectorAll("[data-page]").forEach(e => e.hidden = e.dataset.page !== page);
+  const mark = (id, fn) => [...$(id).children].forEach(b => b.className = fn(b.textContent) ? "active" : "");
+  mark("nav", t => t === page); mark("tabs", t => t === NAMES[tf]); mark("opts", t => t === type || show[t]);
+
+  const list = CURRENCIES.map((c, i) => {
+    const p = price(c, now);
+    return {...c, i, p, d: pct(p, price(c, now - 86400000))};
   });
-  draw(c, now);
+  const tape = list.map(c => `<span>${c.code} ${fmt(c.p)} <b class="${cls(c.d)}">${label(c.d)}</b></span>`).join("");
+  if (!$("tape").innerHTML) $("tape").innerHTML = tape;
+  else [...$("tape").children].forEach((e, i) => e.innerHTML = `${list[i].code} ${fmt(list[i].p)} <b class="${cls(list[i].d)}">${label(list[i].d)}</b>`);
+
+  const idx = list.reduce((a, c) => a + c.p / c.base, 0) / list.length * 1000;
+  $("index").innerHTML = `<h2>${fmt(idx)}</h2>`;
+  const ranked = [...list].sort((a, b) => b.d - a.d), top = ranked[0], low = ranked[ranked.length - 1];
+  $("movers").innerHTML = box("Terkuat 24j", `${top.code} <span class="${cls(top.d)}">${label(top.d)}</span>`) + box("Terlemah 24j", `${low.code} <span class="${cls(low.d)}">${label(low.d)}</span>`);
+
+  const q = $("search").value.toLowerCase(), key = $("sort").value;
+  const rows = list.filter(c => (c.code + c.name).toLowerCase().includes(q))
+    .sort((a, b) => favs.includes(b.code) - favs.includes(a.code) || (key === "price" ? b.p - a.p : key === "change" ? b.d - a.d : a.code.localeCompare(b.code)));
+  $("table").innerHTML = "<tr><th>Mata uang</th><th>Harga SHF</th><th>24 jam</th></tr>" + rows.map(c =>
+    `<tr data-i="${c.i}"><td>${favs.includes(c.code) ? "★ " : ""}<b>${c.code}</b><small>${esc(c.name)}</small></td><td>${fmt(c.p)}</td><td class="${cls(c.d)}">${label(c.d)}</td></tr>`).join("");
+
+  const c = list[selected];
+  $("coin").value = selected;
+  $("pair").textContent = c.name + " · 1 " + c.code + " dalam SHF";
+  $("big").textContent = fmt(c.p);
+  $("change").textContent = label(c.d) + " (24 jam)"; $("change").className = cls(c.d);
+  const day = Array.from({length:289}, (_, i) => price(c, now - 86400000 + i * 300000));
+  $("stats").innerHTML = box("Buka 24j", fmt(day[0])) + box("Tertinggi 24j", fmt(Math.max(...day))) + box("Terendah 24j", fmt(Math.min(...day))) + box("Selisih", fmt(c.p - day[0]));
+  $("fav").textContent = favs.includes(c.code) ? "★ Hapus dari favorit" : "☆ Jadikan favorit";
+  if (page === "Grafik") { candles = makeCandles(c, now); draw(); }
+
+  const tick = Math.floor(now / 4000);
+  const qty = i => Math.round(50 + Math.abs(rand(tick + i, 99)) * 900);
+  const level = (i, side) => `<tr><td class="${side > 0 ? "down" : "up"}">${side > 0 ? "Jual" : "Beli"}</td><td>${fmt(c.p * (1 + side * i * .0008))}</td><td>${qty(i * side)}</td></tr>`;
+  $("book").innerHTML = `<tr><th>${c.code}</th><th>Harga</th><th>Jumlah</th></tr>` + [5,4,3,2,1].map(i => level(i, 1)).join("") + [1,2,3,4,5].map(i => level(i, -1)).join("");
+  $("trades").innerHTML = "<tr><th>Waktu</th><th>Harga</th><th>Jumlah</th></tr>" + Array.from({length:8}, (_, i) => {
+    const t = (tick - i) * 4000, v = price(c, t), up = v >= price(c, t - 4000);
+    return `<tr><td>${new Date(t).toLocaleTimeString("id-ID")}</td><td class="${up ? "up" : "down"}">${fmt(v)}</td><td>${Math.round(10 + Math.abs(rand(tick - i, 5)) * 300)}</td></tr>`;
+  }).join("");
+
+  const rate = code => code === "SHF" ? 1 : list.find(x => x.code === code).p;
+  const amt = parse($("amount").value) || 0;
+  $("result").textContent = `${fmt(amt)} ${$("from").value} = ${fmt(amt * rate($("from").value) / rate($("to").value))} ${$("to").value}`;
+
+  $("alerts").innerHTML = alerts.map((a, i) => {
+    const cur = list.find(x => x.code === a.code);
+    if (!cur) return "";
+    if (!a.hit && (a.above ? cur.p >= a.value : cur.p <= a.value)) { a.hit = true; save("alerts2", alerts); navigator.vibrate?.(300); }
+    return `<p>${a.code} ${a.above ? "≥" : "≤"} ${fmt(a.value)} ${a.hit ? "🔔 Tercapai" : "⏳"} <button data-del="${i}">Hapus</button></p>`;
+  }).join("");
+
+}
+// ===== DASHBOARD ADMIN (ketuk judul 5x) =====
+let adminOpen = false, taps = 0, tapTimer, db, auth;
+document.querySelector("h1").onclick = () => {
+  clearTimeout(tapTimer); tapTimer = setTimeout(() => taps = 0, 1500);
+  if (++taps >= 5) { taps = 0; adminOpen = true; scrollTo(0,0); render(); }
+};
+$("aClose").onclick = () => { adminOpen = false; render(); };
+
+const current = () => CURRENCIES.find(c => c.code === $("aCoin").value);
+function showValues(){ $("vStr").textContent = $("aStr").value; $("vVol").textContent = $("aVol").value; }
+function fillForm(){
+  const c = current(); if (!c) return;
+  const g = c.segments[c.segments.length - 1];
+  $("aTrend").value = g.trend; $("aStr").value = g.strength; $("aVol").value = g.volatility;
+  showValues();
+}
+$("aCoin").onchange = fillForm;
+$("aStr").oninput = $("aVol").oninput = showValues;
+
+function write(path, value){
+  return db.ref("market/" + path).set(value)
+    .then(() => { alert("Tersimpan"); return true; })
+    .catch(e => { alert("Gagal: " + e.message + "\nCek UID di Rules."); return false; });
+}
+// Segmen baru dimulai dari harga sekarang, jadi riwayat grafik tidak berubah
+function change(settings, percent = 0){
+  const c = current(); if (!c) return;
+  const now = clock(), g = c.segments[c.segments.length - 1];
+  const rest = g.t ? g.jump * (1 - Math.min(1, (now - g.t) / 60000)) : 0;
+  const next = {...g, ...settings, t:now, level:drift(g, now), jump:rest + Math.log(1 + percent / 100)};
+  write("currencies/" + c.code + "/segments", [...c.segments, next].slice(-100));
+}
+$("aSave").onclick = () => change({trend:+$("aTrend").value, strength:+$("aStr").value, volatility:+$("aVol").value});
+document.querySelectorAll("[data-event]").forEach(b => b.onclick = () => {
+  if (confirm(b.textContent + " untuk " + $("aCoin").value + "?")) change({}, +b.dataset.event);
+});
+$("aAdd").onclick = async () => {
+  const code = $("nCode").value.trim().toUpperCase(), name = $("nName").value.trim(), base = parse($("nBase").value);
+  if (!/^[A-Z]{2,5}$/.test(code) || code === "SHF" || CURRENCIES.some(c => c.code === code)) return alert("Kode harus 2-5 huruf dan belum dipakai");
+  if (!name || !(base > 0)) return alert("Isi nama dan harga awal");
+  const ok = await write("currencies/" + code, {name, base, segments:[{t:clock(), level:0, jump:0, trend:0, strength:3, volatility:3}]});
+  if (ok) $("nCode").value = $("nName").value = $("nBase").value = "";
+};
+$("aDel").onclick = () => {
+  const c = current(); if (!c) return;
+  if (CURRENCIES.length < 2) return alert("Minimal harus ada 1 mata uang");
+  if (confirm("Hapus " + c.code + " beserta riwayatnya?")) write("currencies/" + c.code, null);
+};
+$("aLock").onclick = () => {
+  const hours = parse($("aHours").value);
+  if (!(hours > 0 && hours <= 24)) return alert("Isi 0 sampai 24 jam");
+  if (confirm("Tutup pantauan " + $("aHours").value + " jam?")) write("lockUntil", Math.round(clock() + hours * 3600000));
+};
+$("aUnlock").onclick = () => write("lockUntil", 0);
+$("aLogout").onclick = () => auth.signOut();
+$("loginForm").onsubmit = e => {
+  e.preventDefault();
+  if (!auth) return alert("Firebase belum tersambung");
+  auth.signInWithEmailAndPassword($("email").value.trim(), $("password").value)
+    .then(() => $("password").value = "").catch(err => alert("Login gagal: " + err.message));
+};
+
+function apply(data){
+  const src = data?.currencies || DEFAULTS;
+  isEmpty = !data?.currencies;
+  CURRENCIES = Object.entries(src).map(([code, c]) => ({code, ...c, segments:Object.values(c.segments)}));
+  lockUntil = data?.lockUntil || 0;
+  loaded = true;
+  rebuild(); seed(); render();
+}
+function seed(){
+  if (isEmpty && auth?.currentUser) db.ref("market/currencies").set(DEFAULTS).catch(e => alert("Gagal: " + e.message));
+}
+try {
+  firebase.initializeApp(firebaseConfig);
+  db = firebase.database(); auth = firebase.auth();
+  db.ref(".info/serverTimeOffset").on("value", s => offset = s.val() || 0);
+  db.ref(".info/connected").on("value", s => $("status").textContent = s.val() ? "● Live" : "Menghubungkan…");
+  db.ref("market").on("value", s => apply(s.val()), () => $("status").textContent = "Gagal memuat, cek Rules");
+  auth.onAuthStateChanged(user => {
+    $("loginForm").hidden = !!user; $("panel").hidden = !user;
+    if (loaded) seed();
+  });
+} catch (e) {
+  $("status").textContent = "Firebase gagal dimuat, muat ulang halaman";
 }
 render();
 setInterval(render, 2000);
