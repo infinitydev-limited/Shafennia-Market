@@ -81,6 +81,19 @@ textarea{width:100%;min-height:110px;background:var(--soft);color:var(--text);bo
 #aUsers tr.act td{padding-top:0}
 #aUsers select,#aUsers .btn{padding:9px;margin-top:6px;font-size:13px}
 .pre{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}
+.atabs{grid-template-columns:repeat(4,1fr)}
+.atabs .btn{font-size:12px}
+.side{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.side .btn{margin:0}
+.side .on[data-side=beli]{background:var(--up);color:#052015;border:0}
+.side .on[data-side=jual]{background:var(--down);color:#fff;border:0}
+.pct{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.pct .btn{margin:0;padding:8px 0;font-size:12px}
+#total{font-size:30px;margin:4px 0}
+.item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px}
+.item:last-child{border:0}
+.item .btn{width:auto;margin:0;padding:7px 12px;font-size:12px}
+.item>span{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -118,9 +131,11 @@ textarea{width:100%;min-height:110px;background:var(--soft);color:var(--text);bo
       <button class="btn" data-tab="aKontrol">Pasar</button>
       <button class="btn" data-tab="aAkun">Akun</button>
       <button class="btn" data-tab="aBanding">Banding</button>
+      <button class="btn" data-tab="aOrder">Order</button>
     </div>
     <div class="card" id="aAkun" hidden><h3>Akun anggota</h3><table id="aUsers"></table></div>
     <div id="aBanding" hidden></div>
+    <div id="aOrder" hidden></div>
     <div id="aKontrol">
     <div class="card"><h3>Atur pergerakan</h3>
       <select id="aCoin"></select>
@@ -182,8 +197,22 @@ textarea{width:100%;min-height:110px;background:var(--soft);color:var(--text);bo
   </section>
 
   <section data-page="Transaksi">
-    <div class="card"><b>Buku order</b><small>Simulasi</small><table id="book"></table></div>
-    <div class="card"><b>Transaksi terakhir</b><small>Simulasi</small><table id="trades"></table></div>
+    <div class="card hero"><small>Total kekayaan (SHF)</small><h2 id="total"></h2><small id="profit"></small><table id="holdings"></table></div>
+    <div class="card"><b>Beli / Jual</b>
+      <div class="side"><button class="btn on" data-side="beli">Beli</button><button class="btn" data-side="jual">Jual</button></div>
+      <select id="tCoin"></select>
+      <input id="tQty" inputmode="decimal" placeholder="Jumlah, contoh: 1,5">
+      <div class="pct"><button class="btn" data-pct="25">25%</button><button class="btn" data-pct="50">50%</button><button class="btn" data-pct="75">75%</button><button class="btn" data-pct="100">Maks</button></div>
+      <small id="estimate" style="margin-top:12px"></small>
+      <button class="btn gold" id="tSend">Ajukan ke admin</button>
+    </div>
+    <form class="card" id="topup"><b>Isi saldo</b>
+      <input id="upAmount" inputmode="decimal" placeholder="Jumlah SHF, contoh: 5.000,00">
+      <button class="btn gold">Ajukan isi saldo</button>
+      <div id="tops"></div>
+    </form>
+    <div class="card"><b>Menunggu persetujuan</b><div id="pending"></div></div>
+    <div class="card"><b>Riwayat transaksi</b><div id="done"></div></div>
   </section>
 
   <section data-page="Alat">
@@ -293,6 +322,9 @@ const opt = (v, t) => `<option value="${v}">${t}</option>`;
 function rebuild(){
   const from = $("from").value, to = $("to").value, edit = $("aCoin").value;
   selected = Math.min(selected, CURRENCIES.length - 1);
+  const pick = $("tCoin").value;
+  $("tCoin").innerHTML = CURRENCIES.map(c => opt(c.code, c.code + " - " + esc(c.name))).join("");
+  $("tCoin").value = CURRENCIES.some(c => c.code === pick) ? pick : CURRENCIES[0].code;
   $("coin").innerHTML = CURRENCIES.map((c,i) => opt(i, c.code + " / SHF")).join("");
   const all = [opt("SHF","SHF")].concat(CURRENCIES.map(c => opt(c.code, c.code))).join("");
   $("from").innerHTML = all; $("to").innerHTML = all;
@@ -456,14 +488,7 @@ function render(){
   $("fav").textContent = favs.includes(c.code) ? "★ Hapus dari favorit" : "☆ Jadikan favorit";
   if (page === "Grafik") { candles = makeCandles(c, now); draw(); }
 
-  const tick = Math.floor(now / 4000);
-  const qty = i => Math.round(50 + Math.abs(rand(tick + i, 99)) * 900);
-  const level = (i, side) => `<tr><td class="${side > 0 ? "down" : "up"}">${side > 0 ? "Jual" : "Beli"}</td><td>${fmt(c.p * (1 + side * i * .0008))}</td><td>${qty(i * side)}</td></tr>`;
-  $("book").innerHTML = `<tr><th>${c.code}</th><th>Harga</th><th>Jumlah</th></tr>` + [5,4,3,2,1].map(i => level(i, 1)).join("") + [1,2,3,4,5].map(i => level(i, -1)).join("");
-  $("trades").innerHTML = "<tr><th>Waktu</th><th>Harga</th><th>Jumlah</th></tr>" + Array.from({length:8}, (_, i) => {
-    const t = (tick - i) * 4000, v = price(c, t), up = v >= price(c, t - 4000);
-    return `<tr><td>${new Date(t).toLocaleTimeString("id-ID")}</td><td class="${up ? "up" : "down"}">${fmt(v)}</td><td>${Math.round(10 + Math.abs(rand(tick - i, 5)) * 300)}</td></tr>`;
-  }).join("");
+  drawWallet(list);
 
   const rate = code => code === "SHF" ? 1 : list.find(x => x.code === code).p;
   const amt = parse($("amount").value) || 0;
@@ -559,6 +584,135 @@ const when = t => t ? new Date(t).toLocaleString("id-ID", {day:"numeric", month:
 const fail = e => alert("Gagal: " + e.message);
 
 // Data pasar hanya dibaca oleh akun yang tidak sedang dihukum
+// ===== BELI & JUAL =====
+const START_BALANCE = 10000;
+let wallets = {}, orders = {}, myWallet = null, myOrders = {}, side = "beli";
+const walletOf = w => ({SHF:START_BALANCE, ...w});
+const amount = n => n.toLocaleString("id-ID", {maximumFractionDigits:4});
+const floor4 = n => Math.floor(n * 10000) / 10000;
+const coinOf = code => CURRENCIES.find(c => c.code === code);
+// Saldo yang belum dipakai order yang masih menunggu
+function available(code){
+  let v = walletOf(myWallet)[code] || 0;
+  Object.values(myOrders).filter(o => o.state === "menunggu").forEach(o => {
+    const c = coinOf(o.code);
+    if (code === "SHF" && o.side === "beli" && c) v -= o.qty * price(c, o.t);
+    if (code === o.code && o.side === "jual") v -= o.qty;
+  });
+  return Math.max(0, v);
+}
+function estimate(){
+  const c = coinOf($("tCoin").value); if (!c) return;
+  const qty = parse($("tQty").value) || 0;
+  $("estimate").textContent = `Harga ${fmt(price(c, clock()))} SHF · Total ${fmt(qty * price(c, clock()))} SHF · Tersedia ${side === "beli" ? fmt(available("SHF")) + " SHF" : amount(available(c.code)) + " " + c.code}`;
+}
+function drawWallet(list){
+  const w = walletOf(myWallet);
+  const held = list.filter(c => w[c.code] > 0);
+  const total = w.SHF + held.reduce((a, c) => a + w[c.code] * c.p, 0);
+  $("total").textContent = fmt(total);
+  // untung/rugi dihitung dari harga beli, agar perubahan saldo oleh admin tidak ikut
+  let gain = 0;
+  held.forEach(c => { const avg = w["avg_" + c.code]; if (avg) gain += w[c.code] * (c.p - avg); });
+  $("profit").innerHTML = `Untung/rugi aset: <b class="${cls(gain)}">${gain >= 0 ? "+" : ""}${fmt(gain)} SHF</b>`;
+  $("holdings").innerHTML = "<tr><th>Aset</th><th>Jumlah</th><th>Nilai SHF</th></tr><tr><td><b>SHF</b></td><td>" + fmt(w.SHF) + "</td><td>" + fmt(w.SHF) + "</td></tr>" +
+    held.map(c => `<tr><td><b>${c.code}</b></td><td>${amount(w[c.code])}</td><td>${fmt(w[c.code] * c.p)}</td></tr>`).join("");
+  estimate();
+}
+const STATE = {menunggu:"⏳ Menunggu", disetujui:"✅ Disetujui", ditolak:"❌ Ditolak"};
+function orderText(o){
+  const c = coinOf(o.code), p = o.price || (c ? price(c, o.t) : 0);
+  return `<b class="${o.side === "beli" ? "up" : "down"}">${o.side.toUpperCase()}</b> <b>${amount(o.qty)} ${esc(o.code)}</b><small>@ ${fmt(p)} = ${fmt(p * o.qty)} SHF · ${when(o.t)}</small>`;
+}
+function drawMine(){
+  const all = Object.entries(myOrders).sort((a, b) => b[1].t - a[1].t);
+  $("pending").innerHTML = all.filter(([, o]) => o.state === "menunggu").map(([id, o]) => `<div class="item"><div>${orderText(o)}</div><button class="btn" data-cancel="${id}">Batal</button></div>`).join("") || "<small>Tidak ada</small>";
+  $("done").innerHTML = all.filter(([, o]) => o.state !== "menunggu").slice(0, 30).map(([, o]) => `<div class="item"><div>${orderText(o)}</div><span>${STATE[o.state]}</span></div>`).join("") || "<small>Belum ada transaksi</small>";
+}
+document.querySelectorAll("[data-side]").forEach(b => b.onclick = () => {
+  side = b.dataset.side;
+  document.querySelectorAll("[data-side]").forEach(x => x.className = "btn" + (x === b ? " on" : ""));
+  $("tQty").value = ""; estimate();
+});
+$("tQty").oninput = $("tCoin").onchange = estimate;
+document.querySelectorAll("[data-pct]").forEach(b => b.onclick = () => {
+  const c = coinOf($("tCoin").value); if (!c) return;
+  const part = b.dataset.pct / 100;
+  // beli: sisakan 0,5% karena harga masih bergerak
+  const max = side === "beli" ? available("SHF") / price(c, clock()) * .995 : available(c.code);
+  $("tQty").value = amount(floor4(max * part)); estimate();
+});
+$("tSend").onclick = () => {
+  const c = coinOf($("tCoin").value), qty = floor4(parse($("tQty").value)), t = Math.round(clock());
+  if (!c || !(qty > 0)) return alert("Isi jumlah dulu");
+  if (side === "beli" ? qty * price(c, t) > available("SHF") : qty > available(c.code) + 1e-9) return alert("Saldo tidak cukup");
+  if (!confirm(`Ajukan ${side} ${amount(qty)} ${c.code} di harga ${fmt(price(c, t))} SHF?`)) return;
+  const id = "o" + t.toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+  db.ref("orders/" + user.uid + "/" + id).set({code:c.code, side, qty, t, state:"menunggu"})
+    .then(() => { $("tQty").value = ""; toast("✓ Order terkirim"); }).catch(fail);
+};
+$("pending").onclick = e => {
+  const id = e.target.dataset.cancel;
+  if (id && confirm("Batalkan order ini?")) db.ref("orders/" + user.uid + "/" + id).set(null).catch(fail);
+};
+
+// Isi saldo: anggota mengajukan, admin memutuskan
+let requests = {}, myRequests = {};
+$("topup").onsubmit = e => {
+  e.preventDefault();
+  const value = Math.round(parse($("upAmount").value) * 100) / 100;
+  if (!(value > 0)) return alert("Isi jumlah yang benar");
+  const id = "r" + Math.round(clock()).toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+  db.ref("requests/" + user.uid + "/" + id).set({amount:value, t:Math.round(clock()), state:"menunggu"})
+    .then(() => { $("upAmount").value = ""; toast("✓ Pengajuan terkirim"); }).catch(fail);
+};
+function drawTops(){
+  $("tops").innerHTML = Object.values(myRequests).sort((a, b) => b.t - a.t).slice(0, 20)
+    .map(r => `<div class="item"><div><b>Isi saldo ${fmt(r.amount)} SHF</b><small>${when(r.t)}</small></div><span>${STATE[r.state]}</span></div>`).join("");
+}
+
+// Admin: setujui atau tolak order
+const waiting = () => Object.entries(orders).flatMap(([uid, list]) => Object.entries(list).filter(([, o]) => o.state === "menunggu").map(([id, o]) => ({uid, id, o}))).sort((a, b) => a.o.t - b.o.t);
+function drawOrders(){
+  const list = waiting();
+  const tops = Object.entries(requests).flatMap(([uid, all]) => Object.entries(all).filter(([, r]) => r.state === "menunggu").map(([id, r]) => ({uid, id, r})));
+  document.querySelector('[data-tab="aOrder"]').textContent = "Order" + (list.length + tops.length ? ` (${list.length + tops.length})` : "");
+  $("aOrder").innerHTML = list.map(({uid, id, o}) => `<div class="card"><b>${esc(users[uid]?.name || "Anggota")}</b>${orderText(o)}
+    <div class="grid"><button class="btn up" data-order="ok" data-uid="${uid}" data-id="${id}">Setujui</button><button class="btn down" data-order="no" data-uid="${uid}" data-id="${id}">Tolak</button></div></div>`).join("") || "";
+  $("aOrder").innerHTML += tops.map(({uid, id, r}) => `<div class="card"><b>${esc(users[uid]?.name || "Anggota")}</b><p class="pre">Isi saldo ${fmt(r.amount)} SHF</p>
+    <div class="grid"><button class="btn up" data-top="ok" data-uid="${uid}" data-id="${id}">Setujui</button><button class="btn down" data-top="no" data-uid="${uid}" data-id="${id}">Tolak</button></div></div>`).join("");
+  if (!list.length && !tops.length) $("aOrder").innerHTML = '<div class="card">Belum ada pengajuan.</div>';
+}
+$("aOrder").onclick = e => {
+  const {order, top, uid, id} = e.target.dataset;
+  if (top) {
+    const r = requests[uid]?.[id]; if (!r || r.state !== "menunggu") return;
+    const path = "requests/" + uid + "/" + id, changes = {[path + "/state"]: top === "ok" ? "disetujui" : "ditolak"};
+    if (top === "ok") {
+      if (!(r.amount > 0) || !confirm("Setujui isi saldo " + fmt(r.amount) + " SHF?")) return;
+      const w = walletOf(wallets[uid]);
+      changes["wallets/" + uid] = {...w, SHF:w.SHF + r.amount};
+    }
+    return db.ref().update(changes).then(() => toast("✓ Tersimpan")).catch(fail);
+  }
+  if (!order) return;
+  const o = orders[uid]?.[id]; if (!o || o.state !== "menunggu") return;
+  const path = "orders/" + uid + "/" + id, changes = {};
+  if (order === "no") changes[path + "/state"] = "ditolak";
+  else {
+    const c = coinOf(o.code); if (!c) return alert("Mata uang sudah dihapus, tolak saja");
+    // harga dihitung ulang di HP admin, jadi tidak bisa dipalsukan anggota
+    const p = price(c, o.t), w = walletOf(wallets[uid]), have = w[o.code] || 0, total = p * o.qty;
+    if (o.side === "beli" ? w.SHF < total : have < o.qty - 1e-9) return alert("Saldo anggota tidak cukup");
+    const buy = o.side === "beli", left = Math.max(0, Math.round((have + (buy ? o.qty : -o.qty)) * 10000) / 10000);
+    changes["wallets/" + uid] = {...w, SHF:w.SHF + (buy ? -total : total), [o.code]:left,
+      ["avg_" + o.code]: buy ? ((w["avg_" + o.code] || p) * have + total) / (have + o.qty) : w["avg_" + o.code] || p};
+    changes[path + "/state"] = "disetujui";
+    changes[path + "/price"] = p;
+  }
+  db.ref().update(changes).then(() => toast("✓ Tersimpan")).catch(fail);
+};
+
 function syncMarket(){
   const allowed = !!user && !isBlocked();
   if (allowed && !listening) {
@@ -575,13 +729,17 @@ async function onUser(u){
   refs.forEach(r => r.off()); refs = [];
   if (listening) { db.ref("market").off(); listening = false; }
   user = null; isAdmin = false; loaded = false; myStatus = myAppeal = null; users = statuses = appeals = {};
+  wallets = orders = requests = {}; myWallet = null; myOrders = {}; myRequests = {}; drawMine(); drawTops();
   authReady = true;
   if (u) {
     const member = u.email.endsWith(DOMAIN);
     if (!member) isAdmin = await db.ref("users").get().then(() => true, () => false);
     user = u;
     if (isAdmin) {
-      watch("users", v => { users = v || {}; drawUsers(); });
+      watch("users", v => { users = v || {}; drawUsers(); drawOrders(); });
+      watch("wallets", v => { wallets = v || {}; drawUsers(); });
+      watch("orders", v => { orders = v || {}; drawOrders(); });
+      watch("requests", v => { requests = v || {}; drawOrders(); });
       watch("status", v => { statuses = v || {}; drawUsers(); drawAppeals(); });
       watch("appeals", v => { appeals = v || {}; drawAppeals(); });
     } else {
@@ -590,6 +748,9 @@ async function onUser(u){
       ref.set({name, created:old?.created || clock(), lastLogin:clock()}).catch(fail);
       $("who").textContent = name;
       watch("status/" + u.uid, v => myStatus = v);
+      watch("wallets/" + u.uid, v => myWallet = v);
+      watch("orders/" + u.uid, v => { myOrders = v || {}; drawMine(); });
+      watch("requests/" + u.uid, v => { myRequests = v || {}; drawTops(); });
       watch("appeals/" + u.uid, v => myAppeal = v);
     }
   }
@@ -635,7 +796,7 @@ $("bSend").onclick = () => {
 // Dashboard: akun dan banding
 $("atabs").onclick = e => {
   const tab = e.target.dataset.tab; if (!tab) return;
-  ["aKontrol","aAkun","aBanding"].forEach(id => $(id).hidden = id !== tab);
+  ["aKontrol","aAkun","aBanding","aOrder"].forEach(id => $(id).hidden = id !== tab);
   [...$("atabs").children].forEach(b => b.className = "btn" + (b.dataset.tab === tab ? " active" : ""));
 };
 const active = uid => statuses[uid] && statuses[uid].until > clock() ? statuses[uid] : null;
@@ -644,9 +805,10 @@ function drawUsers(){
   $("aUsers").innerHTML = `<tr><th>Negara (${list.length})</th><th>Status</th></tr>` + list.map(([uid, u]) => {
     const st = active(uid);
     const label = !st ? '<span class="up">Aktif</span>' : st.type === "ban" ? '<span class="down">Banned</span>' : `<span class="down">Ditangguhkan</span><small>s.d. ${when(st.until)}</small>`;
-    return `<tr><td><b>${esc(u.name)}</b><small>Daftar ${when(u.created)}</small><small>Login ${when(u.lastLogin)}</small></td><td>${label}</td></tr>
+    return `<tr><td><b>${esc(u.name)}</b><small>Daftar ${when(u.created)}</small><small>Login ${when(u.lastLogin)}</small><small>Saldo ${fmt(walletOf(wallets[uid]).SHF)} SHF</small></td><td>${label}</td></tr>
     <tr class="act"><td colspan="2"><select id="d-${uid}"><option value="1">1 jam</option><option value="24">24 jam</option><option value="72">3 hari</option><option value="168">7 hari</option><option value="720">30 hari</option></select>
     <div class="grid"><button class="btn" data-do="suspend" data-uid="${uid}">Tangguhkan Sementara</button><button class="btn down" data-do="ban" data-uid="${uid}">Banned Akun</button></div>
+    <button class="btn" data-do="money" data-uid="${uid}">Ubah saldo SHF</button>
     ${st ? `<button class="btn up" data-do="lift" data-uid="${uid}">Cabut hukuman</button>` : ""}</td></tr>`;
   }).join("");
 }
@@ -658,6 +820,13 @@ function drawAppeals(){
 }
 $("aUsers").onclick = $("aBanding").onclick = e => {
   const {do:action, uid} = e.target.dataset; if (!action) return;
+  if (action === "money") {
+    const input = prompt("Saldo SHF baru untuk " + users[uid].name + ":", fmt(walletOf(wallets[uid]).SHF));
+    if (input === null) return;
+    const value = parse(input);
+    if (!(value >= 0)) return alert("Angka tidak valid");
+    return db.ref("wallets/" + uid).set({...walletOf(wallets[uid]), SHF:value}).then(() => toast("✓ Tersimpan")).catch(fail);
+  }
   if (!confirm(e.target.textContent + " - " + (users[uid]?.name || "anggota") + "?")) return;
   const changes = {};
   if (action === "reject") changes["appeals/" + uid + "/state"] = "ditolak";
