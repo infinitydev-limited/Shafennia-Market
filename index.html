@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shafennia Market Exchange</title>
+<style>
+:root{--bg:#0b0f17;--card:#131a26;--line:#222c3d;--text:#e6edf6;--muted:#7f8da3;--up:#16c784;--down:#ea3943;--gold:#f0b90b}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;padding:16px;max-width:720px;margin:auto}
+h1{font-size:19px;color:var(--gold)}
+.sub{color:var(--muted);font-size:12px;margin:4px 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;align-items:center;width:100%;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.row.active{border-color:var(--gold)}
+small{color:var(--muted);display:block}
+.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.up{color:var(--up)}.down{color:var(--down)}
+.tabs{display:flex;gap:6px;margin:10px 0}
+.tabs button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:6px 12px}
+.tabs button.active{color:var(--gold);border-color:var(--gold)}
+canvas{width:100%;height:220px;display:block}
+#big{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+#lock{text-align:center;padding:48px 16px}
+#countdown{font-size:36px;color:var(--gold);margin-top:12px;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>Shafennia Market Exchange</h1>
+<p class="sub">Acuan: Shafen (SHF) · <span id="clock"></span> · Data contoh</p>
+
+<div id="lock" class="card" hidden>
+  <b>Pantauan sedang ditutup</b>
+  <small>Dibuka kembali dalam</small>
+  <div id="countdown"></div>
+  <small id="openAt"></small>
+</div>
+
+<main id="market">
+  <div class="card">
+    <small id="pair"></small>
+    <div id="big"></div>
+    <div id="change"></div>
+    <div class="tabs" id="tabs"></div>
+    <canvas id="chart"></canvas>
+  </div>
+  <div id="list"></div>
+</main>
+
+<script>
+// ===== PENGATURAN (nanti diambil dari Firebase) =====
+// tren: 1 naik, -1 turun, 0 stabil | kekuatan: 0-10 | volatilitas: 0-10
+const CURRENCIES = [
+  {code:"ADH", name:"Dinar Adhar", base:2.50, trend:1,  strength:3, volatility:4},
+  {code:"VCG", name:"Gulden VSC",  base:1.80, trend:-1, strength:2, volatility:5}
+];
+const START = Date.parse("2027-01-01T00:00:00+07:00");
+// Contoh kunci: Date.parse("2027-01-02T12:00:00+07:00"). 0 = terbuka.
+const LOCK_UNTIL = 0;
+
+// ===== HARGA: rumus sama di semua HP, jadi angkanya sama =====
+function rand(i, seed){
+  let h = Math.imul(i ^ seed, 2654435761);
+  h = Math.imul(h ^ (h >>> 15), 2246822519);
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967295 * 2 - 1;
+}
+function noise(x, seed){
+  const i = Math.floor(x), f = x - i, s = f * f * (3 - 2 * f);
+  return rand(i, seed) * (1 - s) + rand(i + 1, seed) * s;
+}
+function price(c, t){
+  const seed = [...c.code].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7);
+  const hours = Math.max(0, (t - START) / 3600000);
+  const drift = c.trend * c.strength * 0.03 * Math.tanh(hours / 72);
+  const wave = noise(t / 3600000, seed) * 0.6 + noise(t / 300000, seed + 1) * 0.3 + noise(t / 10000, seed + 2) * 0.1;
+  return c.base * Math.exp(drift + wave * c.volatility * 0.008);
+}
+
+// ===== TAMPILAN =====
+const RANGES = {"5 Mnt":300000, "1 Jam":3600000, "24 Jam":86400000};
+let selected = 0, range = "1 Jam";
+const $ = id => document.getElementById(id);
+const fmt = n => n.toFixed(4);
+const pct = (a, b) => (a - b) / b * 100;
+const label = p => (p >= 0 ? "▲ +" : "▼ ") + p.toFixed(2) + "%";
+
+Object.keys(RANGES).forEach(k => {
+  const b = document.createElement("button");
+  b.textContent = k;
+  b.onclick = () => { range = k; render(); };
+  $("tabs").appendChild(b);
+});
+
+const rows = CURRENCIES.map((c, i) => {
+  const b = document.createElement("button");
+  b.onclick = () => { selected = i; render(); };
+  $("list").appendChild(b);
+  return b;
+});
+
+function draw(c, now){
+  const cv = $("chart"), ratio = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = w * ratio; cv.height = h * ratio;
+  const g = cv.getContext("2d");
+  g.scale(ratio, ratio);
+  const data = Array.from({length:121}, (_, i) => price(c, now - RANGES[range] * (1 - i / 120)));
+  const min = Math.min(...data), max = Math.max(...data), span = max - min || 1;
+  g.strokeStyle = data[120] >= data[0] ? "#16c784" : "#ea3943";
+  g.lineWidth = 2;
+  g.beginPath();
+  data.forEach((v, i) => g.lineTo(i / 120 * w, 16 + (max - v) / span * (h - 32)));
+  g.stroke();
+  g.fillStyle = "#7f8da3";
+  g.font = "11px system-ui";
+  g.fillText(fmt(max), 0, 10);
+  g.fillText(fmt(min), 0, h - 2);
+}
+
+function render(){
+  const now = Date.now();
+  const locked = now < LOCK_UNTIL;
+  $("lock").hidden = !locked;
+  $("market").hidden = locked;
+  $("clock").textContent = new Date(now).toLocaleTimeString("id-ID");
+  if (locked) {
+    const s = Math.ceil((LOCK_UNTIL - now) / 1000);
+    $("countdown").textContent = [s / 3600, s % 3600 / 60, s % 60]
+      .map(n => String(Math.floor(n)).padStart(2, "0")).join(":");
+    $("openAt").textContent = "Buka: " + new Date(LOCK_UNTIL).toLocaleString("id-ID");
+    return;
+  }
+  const c = CURRENCIES[selected], p = price(c, now);
+  const change = pct(p, price(c, now - RANGES[range]));
+  $("pair").textContent = c.name + " · 1 " + c.code + " dalam SHF";
+  $("big").textContent = fmt(p);
+  $("change").textContent = label(change) + " (" + range + ")";
+  $("change").className = change >= 0 ? "up" : "down";
+  [...$("tabs").children].forEach(b => b.className = b.textContent === range ? "active" : "");
+  CURRENCIES.forEach((cur, i) => {
+    const v = price(cur, now), d = pct(v, price(cur, now - 86400000));
+    rows[i].className = "card row" + (i === selected ? " active" : "");
+    rows[i].innerHTML = `<span><b>${cur.code}</b><small>${cur.name}</small></span>
+      <span class="num">${fmt(v)}<small class="${d >= 0 ? "up" : "down"}">${label(d)} 24j</small></span>`;
+  });
+  draw(c, now);
+}
+render();
+setInterval(render, 2000);
+</script>
+</body>
+</html>
