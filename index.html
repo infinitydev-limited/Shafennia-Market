@@ -5,83 +5,78 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shafennia Market Exchange</title>
 <style>
-:root{--bg:#0b0f17;--card:#131a26;--line:#222c3d;--text:#e6edf6;--muted:#7f8da3;--up:#16c784;--down:#ea3943;--gold:#f0b90b}
-*{box-sizing:border-box;margin:0}
-body{background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;padding:16px;max-width:720px;margin:auto}
-h1{font-size:19px;color:var(--gold)}
-.sub{color:var(--muted);font-size:12px;margin:4px 0 16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
-.row{display:flex;justify-content:space-between;align-items:center;width:100%;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.row.active{border-color:var(--gold)}
-small{color:var(--muted);display:block}
-.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
-.up{color:var(--up)}.down{color:var(--down)}
-.tabs{display:flex;gap:6px;margin:10px 0}
-.tabs button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:6px 12px}
-.tabs button.active{color:var(--gold);border-color:var(--gold)}
-canvas{width:100%;height:220px;display:block}
-#big{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
-#lock{text-align:center;padding:48px 16px}
-#countdown{font-size:36px;color:var(--gold);margin-top:12px;font-variant-numeric:tabular-nums}
+:root{--bg:#070b12;--card:#0f1623;--soft:#161f30;--line:#1f2a3d;--text:#eef3fb;--muted:#8090ab;--up:#1fd694;--down:#ff5470;--gold:#f5c04a}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-body{padding-bottom:76px}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line)}
-nav button{flex:1;background:none;border:0;color:var(--muted);padding:16px 2px;font-size:13px}
-nav button.active{color:var(--gold)}
-.tape{overflow:hidden;white-space:nowrap;border-block:1px solid var(--line);padding:6px 0;margin-bottom:12px;font-size:12px}
-.tape div{display:inline-block;animation:run 20s linear infinite}
-.tape span{margin-right:24px}
-@keyframes run{from{transform:translateX(100vw)}to{transform:translateX(-100%)}}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
-td,th{padding:7px 2px;text-align:right}td:first-child,th:first-child{text-align:left}
-th{color:var(--muted);font-weight:400;font-size:11px}
-input,select,.btn{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:16px;margin-top:8px}
-.tabs{flex-wrap:wrap}
-canvas{height:300px;touch-action:pan-y}
-/* kerapian */
-body{padding:16px 14px 92px;line-height:1.4}
-h1{font-size:18px}
-.sub{margin:2px 0 12px}
-.card{padding:16px;margin-bottom:14px;border-radius:14px}
+body{background:radial-gradient(120% 420px at 50% -80px,#1c2742 0,var(--bg) 100%) no-repeat var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;line-height:1.4;max-width:720px;margin:auto;padding:18px 16px 104px;font-variant-numeric:tabular-nums}
+header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(140deg,#ffe08a,#d9961f);color:#201500;display:grid;place-items:center;font-weight:800;font-size:20px;box-shadow:0 6px 20px #f5c04a40;flex:none}
+h1{font-size:16px;letter-spacing:.2px;user-select:none}
+.sub{color:var(--muted);font-size:11px}
+#status{color:var(--up)}
+small{color:var(--muted);display:block;font-size:12px}
+.up{color:var(--up)}.down{color:var(--down)}
+.card{background:linear-gradient(180deg,#121b2b,var(--card));border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:0 10px 30px #0006}
 .card>b{display:block;font-size:15px}
-.tape{margin:0 -14px 14px;padding:8px 0}
-.grid{gap:10px;margin-top:12px}
-.grid>div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.grid b{display:block;font-size:14px;margin-top:2px}
+.hero{background:linear-gradient(135deg,#1d2a48,#101828 70%);border-color:#31426a}
+#index h2{font-size:34px;letter-spacing:-1px}
+#index svg{width:100%;height:54px;margin-top:6px}
+.tape{overflow:hidden;white-space:nowrap;margin:0 -16px 14px;padding:9px 0;border-block:1px solid var(--line);background:#0b111c;font-size:12px}
+.tape div{display:inline-block;animation:run 20s linear -8s infinite}
+.tape span{margin-right:26px}
+@keyframes run{from{transform:translateX(100vw)}to{transform:translateX(-100%)}}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.grid>div{background:#0a101bcc;border:1px solid var(--line);border-radius:14px;padding:11px 13px}
+.grid b{display:block;font-size:15px;margin-top:3px}
 .grid b span{display:block;font-size:12px}
-#index h2{font-size:28px;margin-top:2px}
-#big{margin-top:4px}
-.tabs{gap:8px;margin:12px 0 0}
-.tabs button{padding:7px 11px;font-size:12px}
-#ohlc{margin:12px 0 8px;font-size:11px;min-height:31px}
-input,select,.btn{display:block;padding:11px 12px;margin-top:10px;border-radius:10px}
+input,select,.btn{display:block;width:100%;background:var(--soft);color:var(--text);border:1px solid var(--line);border-radius:13px;padding:13px 14px;margin-top:10px;font:inherit;font-size:16px;outline:none}
+input:focus,select:focus{border-color:var(--gold)}
+.btn{font-weight:600;font-size:14px;cursor:pointer}
+.btn:active,nav button:active{transform:scale(.97)}
+.btn.gold{background:linear-gradient(135deg,#ffd978,#e2a32c);color:#1c1300;border:0;font-weight:700}
 input:first-child,select:first-child{margin-top:0}
-.card>b+small+input,.card>b+input{margin-top:12px}
-#coin{margin-bottom:12px}
-table{margin-top:10px}
-td,th{padding:10px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+.card>b+input,.card>b+small+input{margin-top:12px}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+td,th{padding:11px 3px;text-align:right;border-bottom:1px solid var(--line)}
+td:first-child,th:first-child{text-align:left}
 tr:last-child td{border-bottom:0}
-td small{font-size:11px}
-#result{margin-top:14px;text-align:center;color:var(--gold)}
-#alerts p{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:13px}
-#alerts button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:5px 10px}
-nav{padding-bottom:env(safe-area-inset-bottom)}
-#tabs,#opts{display:grid;gap:6px}
+th{color:var(--muted);font-weight:500;font-size:11px}
+tr[data-i]{cursor:pointer}
+.coin{display:flex;align-items:center;gap:10px}
+.coin i{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;color:#06101c;flex:none}
+.coin small{font-size:11px}
+td svg{width:64px;height:28px;vertical-align:middle}
+#book td,#book th,#trades td,#trades th{padding:8px 6px}
+#coin{margin-bottom:14px}
+#big{font-size:36px;font-weight:800;letter-spacing:-1px}
+#change{font-weight:600;font-size:14px}
+#tabs,#opts{display:grid;gap:4px;margin-top:12px;background:#0a101b;border-radius:12px;padding:4px}
 #tabs{grid-template-columns:repeat(6,1fr)}
-#opts{grid-template-columns:repeat(5,1fr)}
-#tabs button,#opts button{padding:8px 0;font-size:11px;white-space:nowrap}
-.tape div{animation-delay:-8s}
+#opts{grid-template-columns:repeat(5,1fr);margin-top:8px}
+#tabs button,#opts button{background:none;border:0;color:var(--muted);border-radius:9px;padding:8px 0;font-size:11px;white-space:nowrap}
+#tabs button.active,#opts button.active{background:var(--soft);color:var(--gold);font-weight:700}
+#ohlc{margin:12px 0 8px;font-size:11px;min-height:31px}
+canvas{width:100%;height:310px;display:block;touch-action:pan-y}
+#result{margin-top:14px;text-align:center;color:var(--gold);background:#0a101b;border-radius:14px;padding:14px;font-size:18px}
+#alerts p{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:13px}
+#alerts button{background:var(--soft);border:1px solid var(--line);color:var(--muted);border-radius:9px;padding:6px 11px}
+nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:696px;margin:auto;display:flex;gap:4px;padding:6px;background:#111a2aee;backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:22px;box-shadow:0 10px 30px #0009}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--muted);padding:8px 0;border-radius:16px;font-size:11px}
+nav button.active{background:#f5c04a1c;color:var(--gold);font-weight:700}
+nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#lock{text-align:center;padding:56px 16px}
+#lock::before{content:"🔒";display:block;font-size:44px;margin-bottom:12px}
+#countdown{font-size:42px;font-weight:800;color:var(--gold);margin:10px 0}
+#admin h3{font-size:15px;color:var(--gold);margin-bottom:10px}
 #admin label{display:block;margin-top:12px;font-size:13px;color:var(--muted)}
-#admin input[type=range]{padding:0;accent-color:var(--gold)}
-#admin h3{font-size:14px;color:var(--gold)}
+#admin input[type=range]{padding:0;accent-color:var(--gold);background:none;border:0}
 #admin .grid .btn{margin:0}
-.btn.gold{background:var(--gold);color:#111;border-color:var(--gold);font-weight:700}
+#toast{position:fixed;left:16px;right:16px;bottom:100px;max-width:420px;margin:auto;background:var(--up);color:#052015;font-weight:700;text-align:center;padding:12px;border-radius:14px}
 </style>
 </head>
 <body>
-<h1>Shafennia Market Exchange</h1>
-<p class="sub">Acuan: Shafen (SHF) · <span id="clock"></span> · <span id="status">Menghubungkan…</span></p>
+<header><div class="logo">S</div><div><h1>Shafennia Market Exchange</h1><p class="sub">Acuan: Shafen (SHF) · <span id="clock"></span> · <span id="status">Menghubungkan…</span></p></div></header>
+<div id="toast" hidden></div>
 <div id="lock" class="card" hidden>
   <b>Pantauan sedang ditutup</b><small>Dibuka kembali dalam</small>
   <div id="countdown"></div><small id="openAt"></small>
@@ -130,7 +125,7 @@ nav{padding-bottom:env(safe-area-inset-bottom)}
   <div class="tape"><div id="tape"></div></div>
 
   <section data-page="Pasar">
-    <div class="card"><small>Indeks Shafennia (SHFX)</small><div id="index"></div><div class="grid" id="movers"></div></div>
+    <div class="card hero"><small>Indeks Shafennia (SHFX)</small><div id="index"></div><div class="grid" id="movers"></div></div>
     <div class="card">
       <input id="search" placeholder="Cari mata uang">
       <select id="sort"><option value="code">Urut: kode</option><option value="price">Urut: harga</option><option value="change">Urut: perubahan 24 jam</option></select>
@@ -239,7 +234,21 @@ function button(parent, text, fn){
   b.textContent = text; b.onclick = () => { fn(); render(); };
   $(parent).appendChild(b); return b;
 }
-["Pasar","Grafik","Transaksi","Alat"].forEach(p => button("nav", p, () => { page = p; scrollTo(0,0); }));
+const ICONS = {
+  Pasar:"M3 11l9-8 9 8M5 10v10h14V10",
+  Grafik:"M4 19V5M4 19h16M8 15l4-5 3 3 5-7",
+  Transaksi:"M4 8h14l-4-4M20 16H6l4 4",
+  Alat:"M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"
+};
+Object.keys(ICONS).forEach(p => button("nav", p, () => { page = p; scrollTo(0,0); }).innerHTML = `<svg viewBox="0 0 24 24"><path d="${ICONS[p]}"/></svg>${p}`);
+
+function spark(values, w = 64, h = 28){
+  const min = Math.min(...values), span = Math.max(...values) - min || 1;
+  const color = values[values.length - 1] >= values[0] ? "#1fd694" : "#ff5470";
+  const pts = values.map((v, i) => `${(i / (values.length - 1) * w).toFixed(1)},${(h - 2 - (v - min) / span * (h - 4)).toFixed(1)}`).join(" ");
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`;
+}
+const history = (c, now) => Array.from({length:33}, (_, i) => price(c, now - 86400000 + i * 2700000));
 Object.keys(TF).forEach(k => button("tabs", NAMES[k], () => { tf = k; hover = null; }));
 ["Lilin","Garis"].forEach(t => button("opts", t, () => type = t));
 Object.keys(show).forEach(k => button("opts", k, () => show[k] = !show[k]));
@@ -307,7 +316,7 @@ function draw(){
   g.font = "10px system-ui";
   for (let i = 0; i <= 4; i++) {
     const v = max - span * i / 4;
-    g.fillStyle = "#222c3d"; g.fillRect(0, y(v), plot, 1);
+    g.fillStyle = "#1a2436"; g.fillRect(0, y(v), plot, 1);
     g.fillStyle = "#7f8da3"; g.fillText(fmt(v), plot + 4, y(v) + 3);
   }
   const line = (vals, color) => {
@@ -316,7 +325,7 @@ function draw(){
   };
   const vmax = Math.max(...data.map(d => d.v));
   data.forEach((d, i) => {
-    const color = d.c >= d.o ? "#16c784" : "#ea3943";
+    const color = d.c >= d.o ? "#1fd694" : "#ff5470";
     g.fillStyle = color;
     if (type === "Lilin") {
       g.fillRect(x(i) - .5, y(d.h), 1, y(d.l) - y(d.h));
@@ -324,7 +333,19 @@ function draw(){
     }
     if (show.Volume) { const vh = d.v / vmax * 48; g.globalAlpha = .45; g.fillRect(x(i) - bw * .35, h - vh, bw * .7, vh); g.globalAlpha = 1; }
   });
-  if (type === "Garis") line(data.map(d => d.c), "#3b82f6");
+  if (type === "Garis") {
+    const fill = g.createLinearGradient(0, 0, 0, ph);
+    fill.addColorStop(0, "#4c8dff66"); fill.addColorStop(1, "#4c8dff00");
+    g.fillStyle = fill; g.beginPath(); g.moveTo(x(0), ph);
+    data.forEach((d, i) => g.lineTo(x(i), y(d.c)));
+    g.lineTo(x(N - 1), ph); g.fill();
+    line(data.map(d => d.c), "#4c8dff");
+  }
+  const lastY = y(data[N - 1].c);
+  g.fillStyle = data[N - 1].c >= data[N - 1].o ? "#1fd694" : "#ff5470";
+  for (let i = 0; i < plot; i += 7) g.fillRect(i, lastY, 3, 1);
+  g.fillRect(plot, lastY - 7, 52, 14);
+  g.fillStyle = "#061018"; g.fillText(fmt(data[N - 1].c), plot + 4, lastY + 3);
   g.save(); g.beginPath(); g.rect(0, 0, plot, ph); g.clip();
   [[7,"MA7","#f0b90b"],[25,"MA25","#b76eff"]].forEach(([n, key, color]) => {
     if (show[key]) line(data.map((_, i) => candles.slice(25 + i - n, 25 + i).reduce((a, d) => a + d.c, 0) / n), color);
@@ -370,15 +391,20 @@ function render(){
   else [...$("tape").children].forEach((e, i) => e.innerHTML = `${list[i].code} ${fmt(list[i].p)} <b class="${cls(list[i].d)}">${label(list[i].d)}</b>`);
 
   const idx = list.reduce((a, c) => a + c.p / c.base, 0) / list.length * 1000;
-  $("index").innerHTML = `<h2>${fmt(idx)}</h2>`;
+  const hist = list.map(c => history(c, now).map(v => v / c.base));
+  const idxLine = hist[0].map((_, i) => hist.reduce((a, h) => a + h[i], 0) / hist.length);
+  $("index").innerHTML = `<h2>${fmt(idx)}</h2>` + spark(idxLine, 300, 54);
   const ranked = [...list].sort((a, b) => b.d - a.d), top = ranked[0], low = ranked[ranked.length - 1];
   $("movers").innerHTML = box("Terkuat 24j", `${top.code} <span class="${cls(top.d)}">${label(top.d)}</span>`) + box("Terlemah 24j", `${low.code} <span class="${cls(low.d)}">${label(low.d)}</span>`);
 
   const q = $("search").value.toLowerCase(), key = $("sort").value;
   const rows = list.filter(c => (c.code + c.name).toLowerCase().includes(q))
     .sort((a, b) => favs.includes(b.code) - favs.includes(a.code) || (key === "price" ? b.p - a.p : key === "change" ? b.d - a.d : a.code.localeCompare(b.code)));
-  $("table").innerHTML = "<tr><th>Mata uang</th><th>Harga SHF</th><th>24 jam</th></tr>" + rows.map(c =>
-    `<tr data-i="${c.i}"><td>${favs.includes(c.code) ? "★ " : ""}<b>${c.code}</b><small>${esc(c.name)}</small></td><td>${fmt(c.p)}</td><td class="${cls(c.d)}">${label(c.d)}</td></tr>`).join("");
+  $("table").innerHTML = "<tr><th>Mata uang</th><th>24 jam</th><th>Harga SHF</th></tr>" + rows.map(c => {
+    const hue = [...c.code].reduce((a, ch) => a + ch.charCodeAt(0) * 37, 0) % 360;
+    return `<tr data-i="${c.i}"><td><div class="coin"><i style="background:hsl(${hue} 75% 65%)">${c.code[0]}</i><span><b>${c.code}${favs.includes(c.code) ? " ★" : ""}</b><small>${esc(c.name)}</small></span></div></td>
+      <td>${spark(history(c, now))}</td><td><b>${fmt(c.p)}</b><small class="${cls(c.d)}">${label(c.d)}</small></td></tr>`;
+  }).join("");
 
   const c = list[selected];
   $("coin").value = selected;
@@ -430,9 +456,13 @@ function fillForm(){
 $("aCoin").onchange = fillForm;
 $("aStr").oninput = $("aVol").oninput = showValues;
 
+function toast(text){
+  $("toast").textContent = text; $("toast").hidden = false;
+  setTimeout(() => $("toast").hidden = true, 1800);
+}
 function write(path, value){
   return db.ref("market/" + path).set(value)
-    .then(() => { alert("Tersimpan"); return true; })
+    .then(() => { toast("✓ Tersimpan"); return true; })
     .catch(e => { alert("Gagal: " + e.message + "\nCek UID di Rules."); return false; });
 }
 // Segmen baru dimulai dari harga sekarang, jadi riwayat grafik tidak berubah
