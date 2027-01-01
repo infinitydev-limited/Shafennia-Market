@@ -72,6 +72,15 @@ nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;st
 #admin input[type=range]{padding:0;accent-color:var(--gold);background:none;border:0}
 #admin .grid .btn{margin:0}
 #toast{position:fixed;left:16px;right:16px;bottom:100px;max-width:420px;margin:auto;background:var(--up);color:#052015;font-weight:700;text-align:center;padding:12px;border-radius:14px}
+textarea{width:100%;min-height:110px;background:var(--soft);color:var(--text);border:1px solid var(--line);border-radius:13px;padding:13px;margin-top:12px;font:inherit;font-size:16px}
+#auth,#blocked{margin-top:24px}
+.atabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+.atabs .btn{margin:0;padding:11px 4px}
+.atabs .active{color:var(--gold);border-color:var(--gold)}
+#aUsers td{vertical-align:top}
+#aUsers tr.act td{padding-top:0}
+#aUsers select,#aUsers .btn{padding:9px;margin-top:6px;font-size:13px}
+.pre{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}
 </style>
 </head>
 <body>
@@ -81,6 +90,22 @@ nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;st
   <b>Pantauan sedang ditutup</b><small>Dibuka kembali dalam</small>
   <div id="countdown"></div><small id="openAt"></small>
 </div>
+<form class="card" id="auth" hidden>
+  <b id="authTitle">Masuk</b><small>Gunakan nama negara fiksimu</small>
+  <input id="uName" placeholder="Nama negara fiksi" maxlength="30" autocomplete="username">
+  <input id="uPass" type="password" placeholder="Password (min. 6 karakter)" autocomplete="current-password">
+  <button class="btn gold" id="uSubmit">Masuk</button>
+  <button class="btn" type="button" id="uSwitch">Belum punya akun? Daftar</button>
+</form>
+<div class="card" id="blocked" hidden>
+  <b id="bTitle"></b><small id="bInfo"></small>
+  <p id="bAppeal" class="pre"></p>
+  <div id="bForm">
+    <textarea id="bText" maxlength="500" placeholder="Tulis alasan bandingmu"></textarea>
+    <button class="btn gold" id="bSend">Ajukan banding</button>
+  </div>
+  <button class="btn" data-logout>Keluar</button>
+</div>
 <div id="admin" hidden>
   <form class="card" id="loginForm">
     <h3>Login admin</h3>
@@ -89,6 +114,14 @@ nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;st
     <button class="btn gold">Masuk</button>
   </form>
   <div id="panel" hidden>
+    <div class="atabs" id="atabs">
+      <button class="btn" data-tab="aKontrol">Pasar</button>
+      <button class="btn" data-tab="aAkun">Akun</button>
+      <button class="btn" data-tab="aBanding">Banding</button>
+    </div>
+    <div class="card" id="aAkun" hidden><h3>Akun anggota</h3><table id="aUsers"></table></div>
+    <div id="aBanding" hidden></div>
+    <div id="aKontrol">
     <div class="card"><h3>Atur pergerakan</h3>
       <select id="aCoin"></select>
       <label>Tren<select id="aTrend"><option value="1">Naik</option><option value="0">Stabil</option><option value="-1">Turun</option></select></label>
@@ -115,6 +148,7 @@ nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;st
       <input id="aHours" inputmode="decimal" placeholder="Berapa jam? (maks. 24)">
       <button class="btn gold" id="aLock">Tutup</button>
       <button class="btn" id="aUnlock">Buka sekarang</button>
+    </div>
     </div>
     <button class="btn" id="aLogout">Keluar akun</button>
   </div>
@@ -153,6 +187,7 @@ nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;st
   </section>
 
   <section data-page="Alat">
+    <div class="card"><b id="who"></b><button class="btn" data-logout>Keluar akun</button></div>
     <div class="card"><b>Konversi mata uang</b>
       <input id="amount" type="text" inputmode="decimal" value="100">
       <select id="from"></select><select id="to"></select>
@@ -366,12 +401,17 @@ const box = (name, val) => `<div><small>${name}</small><b>${val}</b></div>`;
 
 function render(){
   const now = clock(), until = Math.min(lockUntil, now + 86400000), locked = now < until;
+  const blocked = isBlocked(), member = !!user && !blocked;
+  syncMarket();
   $("admin").hidden = !adminOpen;
+  $("auth").hidden = !authReady || !!user || adminOpen;
+  $("blocked").hidden = !blocked || adminOpen;
+  if (blocked) showBlocked();
   $("lockInfo").textContent = locked ? "Tertutup sampai " + new Date(until).toLocaleString("id-ID") : "Saat ini terbuka";
-  $("lock").hidden = !locked || adminOpen || !loaded;
-  $("market").hidden = $("nav").hidden = locked || adminOpen || !loaded;
+  $("lock").hidden = !member || !locked || adminOpen || !loaded;
+  $("market").hidden = $("nav").hidden = !member || locked || adminOpen || !loaded;
   $("clock").textContent = new Date(now).toLocaleTimeString("id-ID");
-  if (!loaded) return;
+  if (!loaded || !member) return;
   if (locked) {
     const s = Math.ceil((until - now) / 1000);
     $("countdown").textContent = [s / 3600, s % 3600 / 60, s % 60].map(n => String(Math.floor(n)).padStart(2, "0")).join(":");
@@ -511,19 +551,132 @@ function apply(data){
   loaded = true;
   rebuild(); seed(); render();
 }
+const DOMAIN = "@anggota.shafennia.app", FOREVER = 9999999999999;
+let user = null, isAdmin = false, authReady = false, myStatus = null, myAppeal = null;
+let users = {}, statuses = {}, appeals = {}, refs = [], listening = false, signup = false, pendingName = "";
+const isBlocked = () => !!user && !isAdmin && !!myStatus && myStatus.until > clock();
+const when = t => t ? new Date(t).toLocaleString("id-ID", {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"}) : "-";
+const fail = e => alert("Gagal: " + e.message);
+
+// Data pasar hanya dibaca oleh akun yang tidak sedang dihukum
+function syncMarket(){
+  const allowed = !!user && !isBlocked();
+  if (allowed && !listening) {
+    listening = true;
+    db.ref("market").on("value", s => apply(s.val()), () => { listening = false; loaded = false; });
+  } else if (!allowed && listening) { db.ref("market").off(); listening = false; loaded = false; }
+}
+function watch(path, fn){
+  const ref = db.ref(path);
+  ref.on("value", s => { fn(s.val()); render(); }, () => {});
+  refs.push(ref);
+}
+async function onUser(u){
+  refs.forEach(r => r.off()); refs = [];
+  if (listening) { db.ref("market").off(); listening = false; }
+  user = null; isAdmin = false; loaded = false; myStatus = myAppeal = null; users = statuses = appeals = {};
+  authReady = true;
+  if (u) {
+    const member = u.email.endsWith(DOMAIN);
+    if (!member) isAdmin = await db.ref("users").get().then(() => true, () => false);
+    user = u;
+    if (isAdmin) {
+      watch("users", v => { users = v || {}; drawUsers(); });
+      watch("status", v => { statuses = v || {}; drawUsers(); drawAppeals(); });
+      watch("appeals", v => { appeals = v || {}; drawAppeals(); });
+    } else {
+      const ref = db.ref("users/" + u.uid), old = (await ref.get().catch(() => null))?.val();
+      const name = old?.name || pendingName || u.email.split("@")[0];
+      ref.set({name, created:old?.created || clock(), lastLogin:clock()}).catch(fail);
+      $("who").textContent = name;
+      watch("status/" + u.uid, v => myStatus = v);
+      watch("appeals/" + u.uid, v => myAppeal = v);
+    }
+  }
+  $("loginForm").hidden = isAdmin; $("panel").hidden = !isAdmin;
+  render();
+}
+
+// Daftar / masuk dengan nama negara
+$("uSwitch").onclick = () => {
+  signup = !signup;
+  $("authTitle").textContent = $("uSubmit").textContent = signup ? "Daftar" : "Masuk";
+  $("uSwitch").textContent = signup ? "Sudah punya akun? Masuk" : "Belum punya akun? Daftar";
+};
+$("auth").onsubmit = e => {
+  e.preventDefault();
+  if (!auth) return alert("Firebase belum tersambung");
+  const name = $("uName").value.trim().replace(/\s+/g, " "), pass = $("uPass").value;
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  if (slug.length < 3) return alert("Nama negara minimal 3 huruf");
+  if (pass.length < 6) return alert("Password minimal 6 karakter");
+  pendingName = name;
+  auth[signup ? "createUserWithEmailAndPassword" : "signInWithEmailAndPassword"](slug + DOMAIN, pass)
+    .then(() => { $("uPass").value = ""; if (signup) $("uSwitch").click(); })
+    .catch(err => alert(err.code === "auth/email-already-in-use" ? "Nama negara sudah dipakai" : signup ? "Gagal daftar: " + err.message : "Nama negara atau password salah"));
+};
+document.querySelectorAll("[data-logout]").forEach(b => b.onclick = () => auth.signOut());
+
+// Layar akun yang dihukum
+function showBlocked(){
+  const ban = myStatus.type === "ban";
+  $("bTitle").textContent = ban ? "⛔ Akunmu dibanned" : "⏸ Akunmu ditangguhkan sementara";
+  $("bInfo").textContent = ban ? "Berlaku sampai dicabut admin" : "Berakhir: " + when(myStatus.until);
+  const state = myAppeal?.state;
+  $("bAppeal").textContent = state ? `Bandingmu (${state === "ditolak" ? "ditolak" : "menunggu ditinjau"}):\n${myAppeal.text}` : "";
+  $("bForm").hidden = state === "menunggu";
+}
+$("bSend").onclick = () => {
+  const text = $("bText").value.trim();
+  if (text.length < 10) return alert("Tulis alasan minimal 10 karakter");
+  db.ref("appeals/" + user.uid).set({text, t:clock(), state:"menunggu"}).then(() => $("bText").value = "").catch(fail);
+};
+
+// Dashboard: akun dan banding
+$("atabs").onclick = e => {
+  const tab = e.target.dataset.tab; if (!tab) return;
+  ["aKontrol","aAkun","aBanding"].forEach(id => $(id).hidden = id !== tab);
+  [...$("atabs").children].forEach(b => b.className = "btn" + (b.dataset.tab === tab ? " active" : ""));
+};
+const active = uid => statuses[uid] && statuses[uid].until > clock() ? statuses[uid] : null;
+function drawUsers(){
+  const list = Object.entries(users).sort((a, b) => a[1].name.localeCompare(b[1].name));
+  $("aUsers").innerHTML = `<tr><th>Negara (${list.length})</th><th>Status</th></tr>` + list.map(([uid, u]) => {
+    const st = active(uid);
+    const label = !st ? '<span class="up">Aktif</span>' : st.type === "ban" ? '<span class="down">Banned</span>' : `<span class="down">Ditangguhkan</span><small>s.d. ${when(st.until)}</small>`;
+    return `<tr><td><b>${esc(u.name)}</b><small>Daftar ${when(u.created)}</small><small>Login ${when(u.lastLogin)}</small></td><td>${label}</td></tr>
+    <tr class="act"><td colspan="2"><select id="d-${uid}"><option value="1">1 jam</option><option value="24">24 jam</option><option value="72">3 hari</option><option value="168">7 hari</option><option value="720">30 hari</option></select>
+    <div class="grid"><button class="btn" data-do="suspend" data-uid="${uid}">Tangguhkan Sementara</button><button class="btn down" data-do="ban" data-uid="${uid}">Banned Akun</button></div>
+    ${st ? `<button class="btn up" data-do="lift" data-uid="${uid}">Cabut hukuman</button>` : ""}</td></tr>`;
+  }).join("");
+}
+function drawAppeals(){
+  const list = Object.entries(appeals).filter(([uid, a]) => a.state === "menunggu" && active(uid)).sort((a, b) => a[1].t - b[1].t);
+  document.querySelector('[data-tab="aBanding"]').textContent = "Banding" + (list.length ? ` (${list.length})` : "");
+  $("aBanding").innerHTML = list.map(([uid, a]) => `<div class="card"><b>${esc(users[uid]?.name || "Anggota")}</b><small>${active(uid).type === "ban" ? "Banned" : "Ditangguhkan"} · ${when(a.t)}</small><p class="pre">${esc(a.text)}</p>
+    <div class="grid"><button class="btn up" data-do="lift" data-uid="${uid}">Terima</button><button class="btn down" data-do="reject" data-uid="${uid}">Tolak</button></div></div>`).join("") || '<div class="card">Belum ada banding.</div>';
+}
+$("aUsers").onclick = $("aBanding").onclick = e => {
+  const {do:action, uid} = e.target.dataset; if (!action) return;
+  if (!confirm(e.target.textContent + " - " + (users[uid]?.name || "anggota") + "?")) return;
+  const changes = {};
+  if (action === "reject") changes["appeals/" + uid + "/state"] = "ditolak";
+  else {
+    changes["appeals/" + uid] = null;
+    changes["status/" + uid] = action === "lift" ? null : action === "ban" ? {type:"ban", until:FOREVER} : {type:"suspend", until:Math.round(clock() + $("d-" + uid).value * 3600000)};
+  }
+  db.ref().update(changes).then(() => toast("✓ Tersimpan")).catch(fail);
+};
+
 function seed(){
-  if (isEmpty && auth?.currentUser) db.ref("market/currencies").set(DEFAULTS).catch(e => alert("Gagal: " + e.message));
+  if (isEmpty && isAdmin) db.ref("market/currencies").set(DEFAULTS).catch(e => alert("Gagal: " + e.message));
 }
 try {
   firebase.initializeApp(firebaseConfig);
   db = firebase.database(); auth = firebase.auth();
   db.ref(".info/serverTimeOffset").on("value", s => offset = s.val() || 0);
   db.ref(".info/connected").on("value", s => $("status").textContent = s.val() ? "● Live" : "Menghubungkan…");
-  db.ref("market").on("value", s => apply(s.val()), () => $("status").textContent = "Gagal memuat, cek Rules");
-  auth.onAuthStateChanged(user => {
-    $("loginForm").hidden = !!user; $("panel").hidden = !user;
-    if (loaded) seed();
-  });
+  auth.onAuthStateChanged(onUser);
 } catch (e) {
   $("status").textContent = "Firebase gagal dimuat, muat ulang halaman";
 }
