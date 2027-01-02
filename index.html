@@ -169,6 +169,10 @@ textarea{width:100%;min-height:110px;background:var(--soft);color:var(--text);bo
 #table .coin{overflow:hidden}
 #table .coin b,#table .coin small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:350px){#table .coin i{display:none}}
+.quote.blink.down-tick{animation-name:blinkDown}
+@keyframes blinkDown{0%,45%{background:#c22f47}75%{background:#3a121b}}
+#table .quote.blink.down-tick small{animation-name:inkDown}
+@keyframes inkDown{0%,45%{color:#fff0f2}}
 </style>
 </head>
 <body>
@@ -438,12 +442,12 @@ function coinIcon(code){
 const esc = t => String(t).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
 let kind = "Semua";
 ["Semua","Mata uang","Komoditas"].forEach(k => button("kinds", k, () => kind = k));
-// Berkedip setiap harga naik
+// Berkedip hijau saat harga naik, merah saat turun
 const lastPrice = {};
 function blink(code, p){
   const now = Math.round(p * 100), old = lastPrice[code];
   lastPrice[code] = now;
-  return now > old ? " blink" : "";
+  return old === undefined || now === old ? "" : now > old ? " blink up-tick" : " blink down-tick";
 }
 // Selisih harga dan persentase 24 jam, contoh: +12,50 (+0,50%)
 function delta(p, d){
