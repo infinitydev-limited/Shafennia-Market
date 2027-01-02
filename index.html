@@ -129,6 +129,18 @@ textarea{width:100%;min-height:110px;background:var(--soft);color:var(--text);bo
 .tape div{animation-duration:60s}
 #table td:last-child,#table td:last-child small{white-space:nowrap}
 #table svg{width:52px}
+.ufilter{grid-template-columns:repeat(4,1fr);margin:10px 0 4px}
+.ufilter button b{display:block;font-size:15px}
+.user{border-bottom:1px solid var(--line)}
+.user:last-child{border:0}
+.uhead{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:none;border:0;color:var(--text);font:inherit;font-size:14px;padding:14px 2px;text-align:left}
+.uhead span{font-size:12px;white-space:nowrap}
+.udetail{padding-bottom:14px}
+.udetail .btn{margin-top:10px}
+.udetail .grid{margin-top:10px}
+.gold:not(.btn){color:var(--gold)}
+.note{margin-top:10px}
+#aUsers [data-do=delete]{background:var(--down);color:#fff;border:0}
 </style>
 </head>
 <body>
@@ -160,6 +172,7 @@ textarea{width:100%;min-height:110px;background:var(--soft);color:var(--text);bo
   </div>
   <div class="card">
     <b>Banding</b>
+    <small id="bWarn" class="down" hidden></small>
     <div id="bStatus"><span class="bchip" id="bState"></span><p id="bAppeal" class="pre"></p></div>
     <div id="bForm">
       <small>Jelaskan kenapa hukuman ini perlu ditinjau ulang.</small>
@@ -185,18 +198,10 @@ textarea{width:100%;min-height:110px;background:var(--soft);color:var(--text);bo
       <button class="btn" data-tab="aOrder">Saldo</button>
     </div>
     <div class="card" id="aAkun" hidden><h3>Akun anggota</h3>
-      <label>Alasan hukuman
-        <select id="aReason">
-          <option value="">Pilih alasan</option>
-          <option>Melanggar aturan roleplay</option>
-          <option>Kecurangan transaksi</option>
-          <option>Spam atau mengganggu anggota lain</option>
-          <option>Menggunakan lebih dari satu akun</option>
-          <option>Perkataan tidak pantas</option>
-          <option value="lain">Tulis sendiri...</option>
-        </select>
-      </label>
-      <input id="aReasonText" maxlength="200" placeholder="Tulis alasan hukuman" hidden><table id="aUsers"></table></div>
+      <input id="uSearch" placeholder="Cari nama negara">
+      <div class="kinds ufilter" id="uFilter"></div>
+      <div id="aUsers"></div>
+    </div>
     <div id="aBanding" hidden></div>
     <div id="aOrder" hidden></div>
     <div id="aKontrol">
@@ -912,7 +917,7 @@ document.querySelectorAll("[data-logout]").forEach(b => b.onclick = () => auth.s
 const ICON_PAUSE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 const ICON_BAN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>';
 function showBlocked(){
-  const ban = myStatus.type === "ban";
+  const ban = myStatus.type !== "suspend";
   $("blocked").className = ban ? "ban" : "";
   $("bIcon").innerHTML = ban ? ICON_BAN : ICON_PAUSE;
   $("bChip").textContent = ban ? "BANNED" : "DITANGGUHKAN";
@@ -937,6 +942,15 @@ function showBlocked(){
   $("bState").textContent = state === "ditolak" ? "Banding ditolak" : "Menunggu ditinjau admin";
   $("bAppeal").textContent = myAppeal?.text || "";
   $("bForm").hidden = state === "menunggu";
+  const gone = myStatus.type === "hapus", risk = !gone && !state && myStatus.from && myStatus.until - myStatus.from > 172800000;
+  $("bWarn").hidden = !risk;
+  if (risk) $("bWarn").textContent = "Tanpa banding, akun dapat dihapus setelah " + when(myStatus.from + 172800000) + ".";
+  $("bForm").closest(".card").hidden = gone;
+  if (gone) {
+    $("bChip").textContent = "DIHAPUS"; $("bTitle").textContent = "Akunmu telah dihapus";
+    $("bDesc").textContent = "Hubungi admin bila ada pertanyaan.";
+    $("bTimer").hidden = true; $("bReason").parentElement.hidden = $("bInfo").parentElement.hidden = true;
+  } else $("bReason").parentElement.hidden = $("bInfo").parentElement.hidden = false;
 }
 setInterval(() => { if (isBlocked()) showBlocked(); }, 1000); // hitung mundur per detik
 $("bText").oninput = () => $("bLen").textContent = $("bText").value.length + "/500";
@@ -953,19 +967,53 @@ $("atabs").onclick = e => {
   [...$("atabs").children].forEach(b => b.className = "btn" + (b.dataset.tab === tab ? " active" : ""));
 };
 const active = uid => statuses[uid] && statuses[uid].until > clock() ? statuses[uid] : null;
-function drawUsers(){
-  const list = Object.entries(users).sort((a, b) => a[1].name.localeCompare(b[1].name));
-  $("aUsers").innerHTML = `<tr><th>Negara (${list.length})</th><th>Status</th></tr>` + list.map(([uid, u]) => {
-    const st = active(uid);
-    const why = st ? `<small>${esc(st.reason || "")}</small>` : "";
-    const label = !st ? '<span class="up">Aktif</span>' : st.type === "ban" ? '<span class="down">Banned</span>' : `<span class="down">Ditangguhkan</span><small>s.d. ${when(st.until)}</small>`;
-    return `<tr><td><b>${esc(u.name)}</b><small>Daftar ${when(u.created)}</small><small>Login ${when(u.lastLogin)}</small><small>Saldo ${fmt(walletOf(wallets[uid]).SHF)} SHF</small></td><td>${label}${why}</td></tr>
-    <tr class="act"><td colspan="2"><select id="d-${uid}"><option value="1">1 jam</option><option value="24">24 jam</option><option value="72">3 hari</option><option value="168">7 hari</option><option value="720">30 hari</option></select>
+const WAIT = 48 * 3600000;
+const REASONS = ["Melanggar aturan roleplay","Kecurangan transaksi","Spam atau mengganggu anggota lain","Menggunakan lebih dari satu akun","Perkataan tidak pantas"];
+let filter = "semua", openUid = "", limit = 15, pick = "", custom = "", days = "1";
+const kindOf = uid => !active(uid) ? "aktif" : active(uid).type === "ban" ? "ban" : "suspend";
+// Boleh dihapus: sudah 48 jam dihukum dan tidak pernah mengajukan banding
+const removable = uid => !!active(uid)?.from && clock() - active(uid).from >= WAIT && !appeals[uid];
+
+function detail(uid, u){
+  const st = active(uid), option = (v, t, now) => `<option value="${v}"${v === now ? " selected" : ""}>${t}</option>`;
+  let remove = "";
+  if (st) remove = removable(uid) ? `<button class="btn sell" data-do="delete" data-uid="${uid}">Hapus akun</button>`
+    : `<small class="note">${appeals[uid] ? "Tidak bisa dihapus: anggota sudah mengajukan banding." : st.from ? "Bisa dihapus mulai " + when(st.from + WAIT) + " jika tidak ada banding." : "Hukuman lama: beri hukuman ulang agar bisa dihapus."}</small>`;
+  return `<div class="udetail">
+    <small>Daftar ${when(u.created)} · Login ${when(u.lastLogin)}</small>
+    <small>Saldo ${fmt(walletOf(wallets[uid]).SHF)} SHF</small>
+    ${st ? `<small class="down">Alasan: ${esc(st.reason || "-")}${st.type === "suspend" ? " · sampai " + when(st.until) : ""}</small>` : ""}
+    <select id="aReason">${option("", "Pilih alasan hukuman", pick)}${REASONS.map(r => option(r, r, pick)).join("")}${option("lain", "Tulis sendiri...", pick)}</select>
+    <input id="aReasonText" maxlength="200" placeholder="Tulis alasan hukuman" value="${esc(custom)}"${pick === "lain" ? "" : " hidden"}>
+    <select id="aDays">${[["1","1 jam"],["24","24 jam"],["72","3 hari"],["168","7 hari"],["720","30 hari"]].map(([v, t]) => option(v, "Lama tangguhan: " + t, days)).join("")}</select>
     <div class="grid"><button class="btn" data-do="suspend" data-uid="${uid}">Tangguhkan Sementara</button><button class="btn down" data-do="ban" data-uid="${uid}">Banned Akun</button></div>
     <button class="btn" data-do="money" data-uid="${uid}">Ubah saldo SHF</button>
-    ${st ? `<button class="btn up" data-do="lift" data-uid="${uid}">Cabut hukuman</button>` : ""}</td></tr>`;
-  }).join("");
+    ${st ? `<button class="btn up" data-do="lift" data-uid="${uid}">Cabut hukuman</button>` : ""}${remove}</div>`;
 }
+function drawUsers(){
+  const all = Object.entries(users).filter(([uid]) => statuses[uid]?.type !== "hapus").sort((a, b) => a[1].name.localeCompare(b[1].name));
+  const count = k => k === "semua" ? all.length : all.filter(([uid]) => kindOf(uid) === k).length;
+  $("uFilter").innerHTML = [["semua","Semua"],["aktif","Aktif"],["suspend","Tangguh"],["ban","Banned"]]
+    .map(([k, t]) => `<button type="button" data-f="${k}" class="${k === filter ? "active" : ""}">${t}<b>${count(k)}</b></button>`).join("");
+  const q = $("uSearch").value.trim().toLowerCase();
+  const list = all.filter(([uid, u]) => (filter === "semua" || kindOf(uid) === filter) && u.name.toLowerCase().includes(q));
+  const typing = document.activeElement?.id === "aReasonText";
+  $("aUsers").innerHTML = list.slice(0, limit).map(([uid, u]) => {
+    const k = kindOf(uid), badge = {aktif:'<span class="up">Aktif</span>', ban:'<span class="down">Banned</span>', suspend:'<span class="gold">Ditangguhkan</span>'}[k];
+    return `<div class="user"><button type="button" class="uhead" data-open="${uid}"><b>${esc(u.name)}</b><span>${removable(uid) ? "🗑️ " : ""}${badge} ${openUid === uid ? "▴" : "▾"}</span></button>${openUid === uid ? detail(uid, u) : ""}</div>`;
+  }).join("") + (list.length > limit ? `<button type="button" class="btn" data-more="1">Tampilkan lagi (${list.length - limit})</button>` : "") || '<small class="note">Tidak ada akun yang cocok.</small>';
+  if (typing) $("aReasonText")?.focus();
+}
+$("uSearch").oninput = () => { limit = 15; drawUsers(); };
+$("uFilter").onclick = e => {
+  const b = e.target.closest("[data-f]"); if (!b) return;
+  filter = b.dataset.f; limit = 15; openUid = ""; drawUsers();
+};
+$("aUsers").oninput = $("aUsers").onchange = e => {
+  if (e.target.id === "aReason") { pick = e.target.value; $("aReasonText").hidden = pick !== "lain"; }
+  if (e.target.id === "aReasonText") custom = e.target.value;
+  if (e.target.id === "aDays") days = e.target.value;
+};
 function drawAppeals(){
   const list = Object.entries(appeals).filter(([uid, a]) => a.state === "menunggu" && active(uid)).sort((a, b) => a[1].t - b[1].t);
   document.querySelector('[data-tab="aBanding"]').textContent = "Banding" + (list.length ? ` (${list.length})` : "");
@@ -973,7 +1021,16 @@ function drawAppeals(){
     <div class="grid"><button class="btn up" data-do="lift" data-uid="${uid}">Terima</button><button class="btn down" data-do="reject" data-uid="${uid}">Tolak</button></div></div>`).join("") || '<div class="card">Belum ada banding.</div>';
 }
 $("aUsers").onclick = $("aBanding").onclick = e => {
+  const head = e.target.closest("[data-open]");
+  if (head) { openUid = openUid === head.dataset.open ? "" : head.dataset.open; pick = custom = ""; days = "1"; return drawUsers(); }
+  if (e.target.dataset.more) { limit += 15; return drawUsers(); }
   const {do:action, uid} = e.target.dataset; if (!action) return;
+  if (action === "delete") {
+    if (!removable(uid)) return alert("Akun ini belum bisa dihapus");
+    if (!confirm("Hapus akun " + users[uid].name + "? Saldo, aset, dan riwayatnya hilang permanen.")) return;
+    return db.ref().update({["status/" + uid]:{type:"hapus", until:FOREVER, from:Math.round(clock())}, ["wallets/" + uid]:null, ["orders/" + uid]:null, ["requests/" + uid]:null, ["appeals/" + uid]:null})
+      .then(() => { openUid = ""; toast("✓ Akun dihapus"); }).catch(fail);
+  }
   if (action === "money") {
     const input = prompt("Saldo SHF baru untuk " + users[uid].name + ":", fmt(walletOf(wallets[uid]).SHF));
     if (input === null) return;
@@ -982,18 +1039,17 @@ $("aUsers").onclick = $("aBanding").onclick = e => {
     return db.ref("wallets/" + uid).set({...walletOf(wallets[uid]), SHF:value}).then(() => toast("✓ Tersimpan")).catch(fail);
   }
   const punish = action === "ban" || action === "suspend";
-  const reason = ($("aReason").value === "lain" ? $("aReasonText").value : $("aReason").value).trim();
-  if (punish && !reason) return alert("Pilih atau tulis alasan hukuman dulu (di atas daftar akun)");
+  const reason = (pick === "lain" ? custom : pick).trim();
+  if (punish && !reason) return alert("Pilih atau tulis alasan hukuman dulu");
   if (!confirm(e.target.textContent + " - " + (users[uid]?.name || "anggota") + "?" + (punish ? "\nAlasan: " + reason : ""))) return;
   const changes = {};
   if (action === "reject") changes["appeals/" + uid + "/state"] = "ditolak";
   else {
     changes["appeals/" + uid] = null;
-    changes["status/" + uid] = action === "lift" ? null : action === "ban" ? {type:"ban", until:FOREVER, reason, from:Math.round(clock())} : {type:"suspend", until:Math.round(clock() + $("d-" + uid).value * 3600000), reason, from:Math.round(clock())};
+    changes["status/" + uid] = action === "lift" ? null : action === "ban" ? {type:"ban", until:FOREVER, reason, from:Math.round(clock())} : {type:"suspend", until:Math.round(clock() + days * 3600000), reason, from:Math.round(clock())};
   }
-  db.ref().update(changes).then(() => { toast("✓ Tersimpan"); if (punish) { $("aReason").value = $("aReasonText").value = ""; $("aReasonText").hidden = true; } }).catch(fail);
+  db.ref().update(changes).then(() => { toast("✓ Tersimpan"); if (punish) { pick = custom = ""; drawUsers(); } }).catch(fail);
 };
-$("aReason").onchange = () => $("aReasonText").hidden = $("aReason").value !== "lain";
 
 function seed(){
   if (!isAdmin || komoditasSeeded) return;
