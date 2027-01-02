@@ -141,6 +141,34 @@ textarea{width:100%;min-height:110px;background:var(--soft);color:var(--text);bo
 .gold:not(.btn){color:var(--gold)}
 .note{margin-top:10px}
 #aUsers [data-do=delete]{background:var(--down);color:#fff;border:0}
+#table svg{width:72px;height:34px}
+#table td{padding-top:8px;padding-bottom:8px}
+.quote{display:inline-block;min-width:108px;padding:5px 7px;border-radius:4px;text-align:right;white-space:nowrap}
+#table .quote b{display:block;font-size:15px}
+#table .quote small{display:block;font-size:12px}
+.quote.blink{animation:blink 1.1s ease-out}
+@keyframes blink{0%,45%{background:#0b8a58}75%{background:#0d2f24}}
+#table .quote.blink small{animation:ink 1.1s ease-out}
+@keyframes ink{0%,45%{color:#eafff5}}
+#table{table-layout:fixed}
+#table th:nth-child(2),#table td:nth-child(2){width:68px}
+#table th:nth-child(3),#table td:nth-child(3){width:114px}
+#table td,#table th{padding-left:0;padding-right:0}
+#table svg{width:60px}
+#table .coin{gap:8px;min-width:0}
+#table .coin i{width:32px;height:32px;font-size:15px}
+#table .coin span{min-width:0}
+#table .coin small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#table .quote{min-width:0;width:110px;padding:5px 6px}
+#table .quote small{font-size:11px}
+/* jarak antara nama aset dan grafik */
+#table td:first-child{padding-right:12px;overflow:hidden}
+#table th:nth-child(2),#table td:nth-child(2){width:58px;text-align:center}
+#table th:nth-child(3),#table td:nth-child(3){width:112px}
+#table svg{width:50px}
+#table .coin{overflow:hidden}
+#table .coin b,#table .coin small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:350px){#table .coin i{display:none}}
 </style>
 </head>
 <body>
@@ -391,7 +419,8 @@ function spark(values, w = 64, h = 28){
   const min = Math.min(...values), span = Math.max(...values) - min || 1;
   const color = values[values.length - 1] >= values[0] ? "#1fd694" : "#ff5470";
   const pts = values.map((v, i) => `${(i / (values.length - 1) * w).toFixed(1)},${(h - 2 - (v - min) / span * (h - 4)).toFixed(1)}`).join(" ");
-  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`;
+  const open = (h - 2 - (values[0] - min) / span * (h - 4)).toFixed(1);
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><line x1="0" y1="${open}" x2="${w}" y2="${open}" stroke="#5d6b82" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.3" vector-effect="non-scaling-stroke"/></svg>`;
 }
 const history = (c, now) => Array.from({length:33}, (_, i) => price(c, now - 86400000 + i * 2700000));
 Object.keys(TF).forEach(k => button("tabs", NAMES[k], () => { tf = k; hover = null; }));
@@ -409,6 +438,18 @@ function coinIcon(code){
 const esc = t => String(t).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
 let kind = "Semua";
 ["Semua","Mata uang","Komoditas"].forEach(k => button("kinds", k, () => kind = k));
+// Berkedip setiap harga naik
+const lastPrice = {};
+function blink(code, p){
+  const now = Math.round(p * 100), old = lastPrice[code];
+  lastPrice[code] = now;
+  return now > old ? " blink" : "";
+}
+// Selisih harga dan persentase 24 jam, contoh: +12,50 (+0,50%)
+function delta(p, d){
+  const diff = p - p / (1 + d / 100), sign = d >= 0 ? "+" : "";
+  return `${sign}${fmt(diff)} (${sign}${fmt(d)}%)`;
+}
 const opt = (v, t) => `<option value="${v}">${t}</option>`;
 function rebuild(){
   const from = $("from").value, to = $("to").value, edit = $("aCoin").value;
@@ -431,7 +472,7 @@ function rebuild(){
 $("coin").onchange = e => { selected = +e.target.value; $("tQty").value = ""; hover = null; render(); };
 ["search","sort","amount","from","to"].forEach(id => $(id).oninput = () => render());
 $("table").onclick = e => {
-  const tr = e.target.closest("tr[data-i]");
+  const tr = e.target.closest("[data-i]");
   if (tr) { selected = +tr.dataset.i; page = "Grafik"; scrollTo(0,0); render(); }
 };
 $("fav").onclick = () => {
@@ -567,7 +608,7 @@ function render(){
     .sort((a, b) => favs.includes(b.code) - favs.includes(a.code) || (key === "price" ? b.p - a.p : key === "change" ? b.d - a.d : a.code.localeCompare(b.code)));
   $("table").innerHTML = "<tr><th>Aset</th><th>24 jam</th><th>Harga SHF</th></tr>" + rows.map(c => {
     return `<tr data-i="${c.i}"><td><div class="coin">${coinIcon(c.code)}<span><b>${c.code}${favs.includes(c.code) ? " ★" : ""}</b><small>${esc(c.name)}</small></span></div></td>
-      <td>${spark(history(c, now))}</td><td><b>${fmt(c.p)}</b><small class="${cls(c.d)}">${label(c.d)}</small></td></tr>`;
+      <td>${spark(history(c, now))}</td><td><span class="quote${blink(c.code, c.p)}"><b>${fmt(c.p)}</b><small class="${cls(c.d)}">${delta(c.p, c.d)}</small></span></td></tr>`;
   }).join("");
 
   const c = list[selected];
