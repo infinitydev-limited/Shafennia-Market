@@ -43,7 +43,9 @@ tr:last-child td{border-bottom:0}
 th{color:var(--muted);font-weight:500;font-size:11px}
 tr[data-i]{cursor:pointer}
 .coin{display:flex;align-items:center;gap:10px}
-.coin i{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;color:#06101c;flex:none}
+.coin i{position:relative;overflow:hidden;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:17px;color:#fff;text-shadow:0 1px 2px #0005;flex:none}
+.coin i::before{content:"";position:absolute;left:-25%;width:150%;top:-70%;height:125%;border-radius:50%;background:#ffffff38}
+#pair{display:block;margin-bottom:4px}
 .coin small{font-size:11px}
 td svg{width:64px;height:28px;vertical-align:middle}
 #book td,#book th,#trades td,#trades th{padding:8px 6px}
@@ -112,6 +114,21 @@ textarea{width:100%;min-height:110px;background:var(--soft);color:var(--text);bo
 .binfo b{display:block;margin-top:3px;overflow-wrap:anywhere}
 #bForm small,#bStatus{margin-top:8px}
 #bLen{text-align:right}
+.group{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin:24px 4px 10px}
+.group::before{content:"";width:4px;height:14px;border-radius:4px;background:var(--gold)}
+.group:first-child{margin-top:4px}
+#total{font-size:32px;overflow-wrap:anywhere}
+#cash{font-size:24px;font-weight:800;color:var(--gold);margin:2px 0 8px;overflow-wrap:anywhere}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px}
+.item:last-child{border-bottom:0;padding-bottom:0}
+#done .item:first-child{padding-top:0}
+#tops:not(:empty){margin-top:12px;border-top:1px solid var(--line)}
+.kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#0a101b;border-radius:12px;padding:4px;margin-bottom:12px}
+.kinds button{background:none;border:0;color:var(--muted);border-radius:9px;padding:9px 0;font:inherit;font-size:12px}
+.kinds button.active{background:var(--soft);color:var(--gold);font-weight:700}
+.tape div{animation-duration:60s}
+#table td:last-child,#table td:last-child small{white-space:nowrap}
+#table svg{width:52px}
 </style>
 </head>
 <body>
@@ -198,12 +215,13 @@ textarea{width:100%;min-height:110px;background:var(--soft);color:var(--text);bo
         <button class="btn" data-event="-15">💥 Krisis -15%</button>
       </div>
     </div>
-    <div class="card"><h3>Tambah mata uang</h3>
+    <div class="card"><h3>Tambah aset</h3>
+      <select id="nKind"><option value="uang">Mata uang</option><option value="komoditas">Komoditas</option></select>
       <input id="nCode" placeholder="Kode, contoh: ABC" maxlength="5">
-      <input id="nName" placeholder="Nama mata uang" maxlength="40">
+      <input id="nName" placeholder="Nama" maxlength="40">
       <input id="nBase" inputmode="decimal" placeholder="Harga awal (SHF), contoh: 1.000,00">
       <button class="btn gold" id="aAdd">Tambah</button>
-      <button class="btn down" id="aDel">Hapus mata uang yang dipilih</button>
+      <button class="btn down" id="aDel">Hapus aset yang dipilih</button>
     </div>
     <div class="card"><h3>Tutup pantauan</h3><small id="lockInfo"></small>
       <input id="aHours" inputmode="decimal" placeholder="Berapa jam? (maks. 24)">
@@ -222,7 +240,8 @@ textarea{width:100%;min-height:110px;background:var(--soft);color:var(--text);bo
   <section data-page="Pasar">
     <div class="card hero"><small>Indeks Shafennia (SHFX)</small><div id="index"></div><div class="grid" id="movers"></div></div>
     <div class="card">
-      <input id="search" placeholder="Cari mata uang">
+      <div class="kinds" id="kinds"></div>
+      <input id="search" placeholder="Cari mata uang atau komoditas">
       <select id="sort"><option value="code">Urut: kode</option><option value="price">Urut: harga</option><option value="change">Urut: perubahan 24 jam</option></select>
       <table id="table"></table>
     </div>
@@ -252,13 +271,19 @@ textarea{width:100%;min-height:110px;background:var(--soft);color:var(--text);bo
   </section>
 
   <section data-page="Transaksi">
+    <h2 class="group">Dompet</h2>
     <div class="card hero"><small>Total kekayaan (SHF)</small><h2 id="total"></h2><small id="profit"></small><table id="holdings"></table></div>
-    <form class="card" id="topup"><b>Isi saldo</b>
+
+    <h2 class="group">Saldo dan Isi Saldo</h2>
+    <form class="card" id="topup">
+      <small>Saldo tunai</small><div id="cash"></div>
       <input id="upAmount" inputmode="decimal" placeholder="Jumlah SHF, contoh: 5.000,00">
       <button class="btn gold">Ajukan isi saldo</button>
       <div id="tops"></div>
     </form>
-    <div class="card"><b>Riwayat transaksi</b><div id="done"></div></div>
+
+    <h2 class="group">Riwayat</h2>
+    <div class="card"><div id="done"></div></div>
   </section>
 
   <section data-page="Alat">
@@ -296,6 +321,11 @@ const DEFAULTS = {
   ADH: {name:"Dinar Adhar", base:2500, segments:[{t:0, level:0, jump:0, trend:1, strength:3, volatility:4}]},
   VCG: {name:"Gulden VSC", base:1800, segments:[{t:0, level:0, jump:0, trend:-1, strength:2, volatility:5}]}
 };
+const KOMODITAS = Object.fromEntries([["EMAS","Emas"],["PERAK","Perak"],["TIMAH","Timah"],["NIKEL","Nikel"],["TMBGA","Tembaga"],["CPO","CPO (Minyak Sawit)"],["BARA","Batu Bara"],["GAS","Gas"],["ALUM","Aluminium"],["KARET","Karet"]]
+  .map(([code, name]) => [code, {name, base:100, kind:"komoditas", segments:[{t:0, level:0, jump:0, trend:0, strength:3, volatility:3}]}]));
+Object.assign(DEFAULTS, KOMODITAS);
+const isGoods = c => c.kind === "komoditas";
+let komoditasSeeded = false;
 let CURRENCIES = [], lockUntil = 0, offset = 0, loaded = false, isEmpty = false;
 const clock = () => Date.now() + offset; // jam server, agar semua HP sama
 
@@ -363,7 +393,17 @@ Object.keys(TF).forEach(k => button("tabs", NAMES[k], () => { tf = k; hover = nu
 ["Lilin","Garis"].forEach(t => button("opts", t, () => type = t));
 Object.keys(show).forEach(k => button("opts", k, () => show[k] = !show[k]));
 
+// Ikon "kilau kaca": lingkaran bergradasi. Mata uang baru mendapat warna otomatis dari kodenya
+const COIN_LABELS = {EMAS:"Au", PERAK:"Ag", TIMAH:"Sn", NIKEL:"Ni", TMBGA:"Cu", CPO:"CP", BARA:"BB", GAS:"G", ALUM:"Al", KARET:"K"};
+const COIN_COLORS = {EMAS:["#ffe680","#b8860b"], PERAK:["#e8eef7","#7d8aa0"], TIMAH:["#c9d3da","#5c6b78"], NIKEL:["#d9dfc8","#7c8463"], TMBGA:["#ffb38a","#a44a1c"], CPO:["#ffc15e","#c2410c"], BARA:["#8b93a7","#1f2433"], GAS:["#7dd3fc","#1d4ed8"], ALUM:["#d5e6f2","#6b8aa3"], KARET:["#86d993","#1f6b3a"], ADH:["#ffe08a","#c9780f"], VCG:["#5ef2c6","#0b7fa8"], SHF:["#c4a1ff","#4b3fd6"]};
+function coinIcon(code){
+  const hue = [...code].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) % 360;
+  const [a, b] = COIN_COLORS[code] || [`hsl(${hue} 85% 74%)`, `hsl(${(hue + 30) % 360} 70% 42%)`];
+  return `<i style="background:linear-gradient(135deg,${a},${b})">${COIN_LABELS[code] || code[0]}</i>`;
+}
 const esc = t => String(t).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+let kind = "Semua";
+["Semua","Mata uang","Komoditas"].forEach(k => button("kinds", k, () => kind = k));
 const opt = (v, t) => `<option value="${v}">${t}</option>`;
 function rebuild(){
   const from = $("from").value, to = $("to").value, edit = $("aCoin").value;
@@ -371,7 +411,8 @@ function rebuild(){
   const pick = $("tCoin").value;
   $("tCoin").innerHTML = CURRENCIES.map(c => opt(c.code, c.code + " - " + esc(c.name))).join("");
   $("tCoin").value = CURRENCIES.some(c => c.code === pick) ? pick : CURRENCIES[0].code;
-  $("coin").innerHTML = CURRENCIES.map((c,i) => opt(i, c.code + " / SHF")).join("");
+  $("coin").innerHTML = [["Mata uang", false], ["Komoditas", true]].map(([title, goods]) =>
+    `<optgroup label="${title}">` + CURRENCIES.map((c,i) => isGoods(c) === goods ? opt(i, c.code + " / SHF" + (goods ? " - " + esc(c.name) : "")) : "").join("") + "</optgroup>").join("");
   const all = [opt("SHF","SHF")].concat(CURRENCIES.map(c => opt(c.code, c.code))).join("");
   $("from").innerHTML = all; $("to").innerHTML = all;
   const has = code => code === "SHF" || CURRENCIES.some(c => c.code === code);
@@ -498,7 +539,7 @@ function render(){
   }
   document.querySelectorAll("[data-page]").forEach(e => e.hidden = e.dataset.page !== page);
   const mark = (id, fn) => [...$(id).children].forEach(b => b.className = fn(b.textContent) ? "active" : "");
-  mark("nav", t => t === page); mark("tabs", t => t === NAMES[tf]); mark("opts", t => t === type || show[t]);
+  mark("kinds", t => t === kind); mark("nav", t => t === page); mark("tabs", t => t === NAMES[tf]); mark("opts", t => t === type || show[t]);
 
   const list = CURRENCIES.map((c, i) => {
     const p = price(c, now);
@@ -508,25 +549,25 @@ function render(){
   if (!$("tape").innerHTML) $("tape").innerHTML = tape;
   else [...$("tape").children].forEach((e, i) => e.innerHTML = `${list[i].code} ${fmt(list[i].p)} <b class="${cls(list[i].d)}">${label(list[i].d)}</b>`);
 
-  const idx = list.reduce((a, c) => a + c.p / c.base, 0) / list.length * 1000;
-  const hist = list.map(c => history(c, now).map(v => v / c.base));
+  const money = list.filter(c => !isGoods(c));
+  const idx = money.reduce((a, c) => a + c.p / c.base, 0) / (money.length || 1) * 1000;
+  const hist = money.map(c => history(c, now).map(v => v / c.base));
   const idxLine = hist[0].map((_, i) => hist.reduce((a, h) => a + h[i], 0) / hist.length);
   $("index").innerHTML = `<h2>${fmt(idx)}</h2>` + spark(idxLine, 300, 54);
   const ranked = [...list].sort((a, b) => b.d - a.d), top = ranked[0], low = ranked[ranked.length - 1];
   $("movers").innerHTML = box("Terkuat 24j", `${top.code} <span class="${cls(top.d)}">${label(top.d)}</span>`) + box("Terlemah 24j", `${low.code} <span class="${cls(low.d)}">${label(low.d)}</span>`);
 
   const q = $("search").value.toLowerCase(), key = $("sort").value;
-  const rows = list.filter(c => (c.code + c.name).toLowerCase().includes(q))
+  const rows = list.filter(c => kind === "Semua" || isGoods(c) === (kind === "Komoditas")).filter(c => (c.code + c.name).toLowerCase().includes(q))
     .sort((a, b) => favs.includes(b.code) - favs.includes(a.code) || (key === "price" ? b.p - a.p : key === "change" ? b.d - a.d : a.code.localeCompare(b.code)));
-  $("table").innerHTML = "<tr><th>Mata uang</th><th>24 jam</th><th>Harga SHF</th></tr>" + rows.map(c => {
-    const hue = [...c.code].reduce((a, ch) => a + ch.charCodeAt(0) * 37, 0) % 360;
-    return `<tr data-i="${c.i}"><td><div class="coin"><i style="background:hsl(${hue} 75% 65%)">${c.code[0]}</i><span><b>${c.code}${favs.includes(c.code) ? " ★" : ""}</b><small>${esc(c.name)}</small></span></div></td>
+  $("table").innerHTML = "<tr><th>Aset</th><th>24 jam</th><th>Harga SHF</th></tr>" + rows.map(c => {
+    return `<tr data-i="${c.i}"><td><div class="coin">${coinIcon(c.code)}<span><b>${c.code}${favs.includes(c.code) ? " ★" : ""}</b><small>${esc(c.name)}</small></span></div></td>
       <td>${spark(history(c, now))}</td><td><b>${fmt(c.p)}</b><small class="${cls(c.d)}">${label(c.d)}</small></td></tr>`;
   }).join("");
 
   const c = list[selected];
   $("coin").value = selected;
-  $("pair").textContent = c.name + " · 1 " + c.code + " dalam SHF";
+  $("pair").innerHTML = `<span class="coin">${coinIcon(c.code)}<span>${esc(c.name)} · 1 ${c.code} dalam SHF</span></span>`;
   $("big").textContent = fmt(c.p);
   $("change").textContent = label(c.d) + " (24 jam)"; $("change").className = cls(c.d);
   const day = Array.from({length:289}, (_, i) => price(c, now - 86400000 + i * 300000));
@@ -592,7 +633,7 @@ $("aAdd").onclick = async () => {
   const code = $("nCode").value.trim().toUpperCase(), name = $("nName").value.trim(), base = parse($("nBase").value);
   if (!/^[A-Z]{2,5}$/.test(code) || code === "SHF" || CURRENCIES.some(c => c.code === code)) return alert("Kode harus 2-5 huruf dan belum dipakai");
   if (!name || !(base > 0)) return alert("Isi nama dan harga awal");
-  const ok = await write("currencies/" + code, {name, base, segments:[{t:clock(), level:0, jump:0, trend:0, strength:3, volatility:3}]});
+  const ok = await write("currencies/" + code, {name, base, kind:$("nKind").value, segments:[{t:clock(), level:0, jump:0, trend:0, strength:3, volatility:3}]});
   if (ok) $("nCode").value = $("nName").value = $("nBase").value = "";
 };
 $("aDel").onclick = () => {
@@ -619,6 +660,7 @@ function apply(data){
   isEmpty = !data?.currencies;
   CURRENCIES = Object.entries(src).map(([code, c]) => ({code, ...c, segments:Object.values(c.segments)}));
   lockUntil = data?.lockUntil || 0;
+  komoditasSeeded = !!data?.komoditasSeeded;
   loaded = true;
   rebuild(); seed(); render();
 }
@@ -662,9 +704,10 @@ function drawWallet(list){
   // untung/rugi dihitung dari harga beli, agar perubahan saldo oleh admin tidak ikut
   let gain = 0;
   held.forEach(c => { const avg = w["avg_" + c.code]; if (avg) gain += w[c.code] * (c.p - avg); });
+  $("cash").textContent = fmt(w.SHF) + " SHF";
   $("profit").innerHTML = `Untung/rugi aset: <b class="${cls(gain)}">${gain >= 0 ? "+" : ""}${fmt(gain)} SHF</b>`;
-  $("holdings").innerHTML = "<tr><th>Aset</th><th>Jumlah</th><th>Nilai SHF</th></tr><tr><td><b>SHF</b></td><td>" + fmt(w.SHF) + "</td><td>" + fmt(w.SHF) + "</td></tr>" +
-    held.map(c => `<tr><td><b>${c.code}</b></td><td>${amount(w[c.code])}</td><td>${fmt(w[c.code] * c.p)}</td></tr>`).join("");
+  $("holdings").innerHTML = "<tr><th>Aset</th><th>Jumlah</th><th>Nilai SHF</th></tr><tr><td><div class='coin'>" + coinIcon("SHF") + "<b>SHF</b></div></td><td>" + fmt(w.SHF) + "</td><td>" + fmt(w.SHF) + "</td></tr>" +
+    held.map(c => `<tr><td><div class="coin">${coinIcon(c.code)}<b>${c.code}</b></div></td><td>${amount(w[c.code])}</td><td>${fmt(w[c.code] * c.p)}</td></tr>`).join("");
   $("tPass").hidden = !needPassword();
   estimate();
 }
@@ -953,7 +996,13 @@ $("aUsers").onclick = $("aBanding").onclick = e => {
 $("aReason").onchange = () => $("aReasonText").hidden = $("aReason").value !== "lain";
 
 function seed(){
-  if (isEmpty && isAdmin) db.ref("market/currencies").set(DEFAULTS).catch(e => alert("Gagal: " + e.message));
+  if (!isAdmin || komoditasSeeded) return;
+  const changes = {"market/komoditasSeeded":true};
+  Object.entries(isEmpty ? DEFAULTS : KOMODITAS).forEach(([code, c]) => {
+    if (isEmpty || !CURRENCIES.some(x => x.code === code)) changes["market/currencies/" + code] = c;
+  });
+  komoditasSeeded = true;
+  db.ref().update(changes).catch(e => { komoditasSeeded = false; alert("Gagal: " + e.message); });
 }
 try {
   firebase.initializeApp(firebaseConfig);
